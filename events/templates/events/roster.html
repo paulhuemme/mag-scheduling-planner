@@ -1,0 +1,578 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+{% if active_section == 'pilots' %}<link href="{% static 'pilot-qualifications.css' %}?v=5" rel="stylesheet">{% endif %}
+{% if active_section == 'codes' %}<link href="{% static 'scl-configurations.css' %}?v=1" rel="stylesheet">{% endif %}
+{% endblock extra_css %}
+
+{% block content %}
+<div class="events-page events-node-editor-page{% if active_section == 'duties' %} duties-roster-page{% elif active_section == 'simulators' %} simulator-roster-page{% elif active_section == 'codes' %} flight-codes-roster-page{% endif %}">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">{% if active_section == 'pilots' %}Edit Pilot Roster{% elif active_section == 'airspace' %}Edit Airspace{% elif active_section == 'airspace_options' %}Edit Airspace Options{% elif active_section == 'airports' %}Edit Airports{% elif active_section == 'duties' %}Edit Duties &amp; Snivs{% elif active_section == 'simulators' %}Edit Simulator Codes{% elif active_section == 'codes' %}Edit Flight Codes{% else %}Edit {{ code_section_label }}{% endif %}</h1>
+                </div>
+                <a href="{% url 'events:home' %}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> Back to Schedule
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        {% if messages %}
+        <div class="row justify-content-center mt-3">
+            <div class="col-lg-11 col-md-12">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="events-roster-layout">
+            {% if active_section == 'pilots' %}
+            <section class="events-roster-panel" id="pilot-roster-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Pilots</span>
+                        <h2>{% if editing_pilot %}Edit {{ editing_pilot.name }}{% else %}Add Pilot{% endif %}</h2>
+                        <a href="{% url 'events:pilot-currency' %}" class="btn btn-sm btn-outline-dark">Pilot Currency</a>
+                    </div>
+                    {% if editing_pilot %}
+                    <a href="{% url 'events:roster' %}" class="btn btn-sm btn-outline-dark">New Pilot</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="pilot">
+                    <input type="hidden" name="section" value="pilots">
+                    {% if editing_pilot %}
+                    <input type="hidden" name="pilot_id" value="{{ editing_pilot.id }}">
+                    {% endif %}
+
+                    {% for field in pilot_form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}" data-code-field="{{ field.name }}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Pilot
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for pilot in pilots %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ pilot.color }};"></span>
+                        <div>
+                            <strong>{{ pilot.name }}</strong>
+                            {% if pilot.qualification %}<small>{{ pilot.get_qualification_display }}</small>{% endif %}
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:roster' %}?section=pilots&pilot={{ pilot.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if pilot.is_active %}
+                            <form method="post" action="{% url 'events:pilot-roster-remove' pilot.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="section" value="pilots">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No pilots are on the roster yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if active_section == 'pilots' %}
+            <section class="events-roster-panel" id="pilot-qualifications">
+                <div class="events-roster-panel-header">
+                    <h2>Qualifications</h2>
+                    {% if editing_qualification %}<a href="{% url 'events:roster' %}?section=pilots#pilot-qualifications" class="btn btn-sm btn-outline-dark" title="Cancel qualification edit" aria-label="Cancel qualification edit"><i class="fas fa-times" aria-hidden="true"></i></a>{% endif %}
+                </div>
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="pilot_qualification">
+                    <input type="hidden" name="section" value="pilots">
+                    {% if editing_qualification %}<input type="hidden" name="qualification_id" value="{{ editing_qualification.pk }}">{% endif %}
+                    {% for field in qualification_form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    {% for error in qualification_form.non_field_errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                    <button type="submit" class="btn btn-dark"><i class="fas {% if editing_qualification %}fa-save{% else %}fa-plus{% endif %}" aria-hidden="true"></i> {% if editing_qualification %}Save Qualification{% else %}Add Qualification{% endif %}</button>
+                </form>
+                <div class="pilot-qualification-table-wrap">
+                    <table class="pilot-qualification-table">
+                        <thead><tr><th scope="col">Qualification</th><th scope="col">Color</th><th scope="col">Pilots</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                        <tbody>
+                        {% for qualification in pilot_qualifications %}
+                        <tr>
+                            <td>{{ qualification.name }}</td>
+                            <td>{% if qualification.color %}<span class="pilot-color-dot" style="background: {{ qualification.color }};" role="img" aria-label="{{ qualification.color }}" title="{{ qualification.color }}"></span>{% endif %}</td>
+                            <td>{{ qualification.pilot_count }}</td>
+                            <td>{% if qualification.is_active %}Active{% else %}Removed{% endif %}</td>
+                            <td><div class="pilot-qualification-actions">
+                                <a href="{% url 'events:roster' %}?section=pilots&qualification={{ qualification.pk }}#pilot-qualifications" class="btn btn-sm btn-outline-dark" title="Edit {{ qualification.name }}" aria-label="Edit {{ qualification.name }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                                <form method="post">
+                                    {% csrf_token %}<input type="hidden" name="form_type" value="pilot_qualification_status"><input type="hidden" name="section" value="pilots"><input type="hidden" name="qualification_id" value="{{ qualification.pk }}">
+                                    {% if qualification.is_active %}<button type="submit" name="action" value="remove" class="btn btn-sm btn-outline-danger" title="Remove {{ qualification.name }}" aria-label="Remove {{ qualification.name }}"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                                    {% else %}<button type="submit" name="action" value="restore" class="btn btn-sm btn-outline-dark" title="Restore {{ qualification.name }}" aria-label="Restore {{ qualification.name }}"><i class="fas fa-undo" aria-hidden="true"></i></button>{% endif %}
+                                </form>
+                            </div></td>
+                        </tr>
+                        {% empty %}<tr><td colspan="5">No qualifications.</td></tr>{% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+            {% endif %}
+
+            {% if active_section == 'airports' %}
+            <section class="events-roster-panel" id="airport-location-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Airport Locations</span>
+                        <h2>{% if editing_airport %}Edit {{ editing_airport.icao }}{% else %}Add Airport Location{% endif %}</h2>
+                    </div>
+                    {% if editing_airport %}
+                    <a href="{% url 'events:roster' %}?section=airports" class="btn btn-sm btn-outline-light">New Airport</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="flight_airport">
+                    <input type="hidden" name="section" value="airports">
+                    {% if editing_airport %}
+                    <input type="hidden" name="airport_id" value="{{ editing_airport.id }}">
+                    {% endif %}
+
+                    {% for field in airport_form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Airport
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for airport in flight_airports %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: #f0c04c;"></span>
+                        <div>
+                            <strong>{{ airport.icao }}</strong>
+                            <small>
+                                {{ airport.name }}
+                            </small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:roster' %}?section=airports&airport={{ airport.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No airport locations have been added yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if active_section == 'airspace_options' %}
+            <section class="events-roster-panel" id="airspace-subselection-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Airspace Options</span>
+                        <h2>{% if editing_subselection %}Edit {{ editing_subselection.name }}{% else %}Add Airspace Sub Selection{% endif %}</h2>
+                    </div>
+                    {% if editing_subselection %}
+                    <a href="{% url 'events:roster' %}?section=airspace_options" class="btn btn-sm btn-outline-light">New Option</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="airspace_subselection">
+                    <input type="hidden" name="section" value="airspace_options">
+                    {% if editing_subselection %}
+                    <input type="hidden" name="subselection_id" value="{{ editing_subselection.id }}">
+                    {% endif %}
+
+                    {% for field in airspace_subselection_form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Airspace Option
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for subselection in airspace_subselections %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ subselection.color }};"></span>
+                        <div>
+                            <strong>{{ subselection.name }}</strong>
+                            <small>
+                                {{ subselection.airspace.label }}
+                            </small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:roster' %}?section=airspace_options&subselection={{ subselection.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if subselection.is_active %}
+                            <form method="post" action="{% url 'events:airspace-subselection-remove' subselection.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="section" value="airspace_options">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No airspace sub selections have been added yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if active_section == 'airspace' %}
+            <section class="events-roster-panel" id="airspace-roster-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Airspace</span>
+                        <h2>{% if editing_airspace %}Edit {{ editing_airspace.label }}{% else %}Add Airspace{% endif %}</h2>
+                    </div>
+                    {% if editing_airspace %}
+                    <a href="{% url 'events:roster' %}?section=airspace" class="btn btn-sm btn-outline-light">New Airspace</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="airspace">
+                    <input type="hidden" name="section" value="airspace">
+                    {% if editing_airspace %}
+                    <input type="hidden" name="airspace_id" value="{{ editing_airspace.id }}">
+                    {% endif %}
+
+                    {% for field in airspace_form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Airspace
+                    </button>
+                </form>
+
+                {% if editing_airspace %}
+                <div class="events-roster-inline-editor">
+                    <h3>Airspace Options</h3>
+                    <form method="post" class="events-roster-form events-roster-option-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="airspace_subselection">
+                        <input type="hidden" name="section" value="airspace">
+                        <input type="hidden" name="airspace" value="{{ editing_airspace.id }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="id_airspace_option_name">Option Name</label>
+                            <input type="text" class="form-control" id="id_airspace_option_name" name="name" placeholder="Sub airspace option">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="id_airspace_option_color">Color</label>
+                            <input type="color" class="form-control form-control-color" id="id_airspace_option_color" name="color" value="{{ editing_airspace.color|default:'#f0c04c' }}">
+                        </div>
+                        <button type="submit" class="btn btn-dark">
+                            <i class="fas fa-plus"></i> Add Option
+                        </button>
+                    </form>
+                    <div class="events-roster-option-list">
+                        {% for subselection in airspace_subselections %}
+                        {% if subselection.airspace_id == editing_airspace.id %}
+                        <article class="events-roster-item">
+                            <span class="events-roster-color" style="background: {{ subselection.color }};"></span>
+                            <div>
+                                <strong>{{ subselection.name }}</strong>
+                                <small>{{ editing_airspace.label }}</small>
+                            </div>
+                            <div class="events-roster-actions">
+                                <a href="{% url 'events:roster' %}?section=airspace_options&subselection={{ subselection.id }}" class="btn btn-sm btn-outline-dark">
+                                    <i class="fas fa-edit"></i> Edit
+                                </a>
+                                {% if subselection.is_active %}
+                                <form method="post" action="{% url 'events:airspace-subselection-remove' subselection.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="section" value="airspace">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-eye-slash"></i> Remove
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </article>
+                        {% endif %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="events-roster-list">
+                    {% for airspace in airspaces %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ airspace.color }};"></span>
+                        <div>
+                            <strong>{{ airspace.label }}</strong>
+                            <small>Airspace</small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:roster' %}?section=airspace&airspace={{ airspace.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if airspace.is_active %}
+                            <form method="post" action="{% url 'events:code-roster-remove' airspace.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="section" value="airspace">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No airspace nodes are on the roster yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if code_section_active %}
+            <section class="events-roster-panel" id="code-roster-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>{{ code_section_label }}</span>
+                        <h2>{% if editing_code %}Edit {% if code_section_uses_title %}{{ editing_code.label }}{% else %}{{ editing_code.code }}{% endif %}{% else %}Add {{ code_section_item_label }}{% endif %}</h2>
+                    </div>
+                    {% if editing_code %}
+                    <a href="{% url 'events:roster' %}?section={{ active_section }}#code-roster-form" class="btn btn-sm btn-outline-dark">
+                        New {{ code_section_item_label }}
+                    </a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="code">
+                    <input type="hidden" name="section" value="{{ active_section }}">
+                    {% if editing_code %}
+                    <input type="hidden" name="code_id" value="{{ editing_code.id }}">
+                    {% endif %}
+
+                    {% for field in code_form %}
+                    {% if field.is_hidden %}
+                    {{ field }}
+                    {% else %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save {{ code_section_item_label }}
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for code in codes %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ code.color }};"></span>
+                        <div>
+                            <strong>{% if code_section_uses_title %}{{ code.label }}{% else %}{{ code.code }}{% endif %}</strong>
+                            {% if code_section_is_s_shop %}
+                            <small>{% if code.notes %}{{ code.notes|truncatechars:120 }}{% else %}No notes entered.{% endif %}</small>
+                            {% else %}
+                            <small>
+                                {% if active_section == 'duties' and code.code_type == 'sniv' %}
+                                SNIV{% if code.notes %} | {{ code.notes|truncatechars:80 }}{% endif %}
+                                {% elif active_section == 'duties' %}
+                                {{ code.default_duration_minutes }} min{% if code.recurrence_summary %} | {{ code.recurrence_summary }}{% endif %}{% if code.notes %} | {{ code.notes|truncatechars:80 }}{% endif %}
+                                {% elif active_section == 'mx' %}
+                                {{ code.default_duration_minutes }} min{% if code.notes %} | {{ code.notes|truncatechars:80 }}{% endif %}
+                                {% elif active_section == 'snivs' %}
+                                {% if code.notes %}{{ code.notes|truncatechars:80 }}{% else %}SNIV{% endif %}
+                                {% else %}
+                                {{ code.label }}{% if code.detail_summary %} | {{ code.detail_summary|truncatechars:180 }}{% endif %}
+                                {% endif %}
+                            </small>
+                            {% endif %}
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:roster' %}?section={{ active_section }}&code={{ code.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if code.is_active %}
+                            <form method="post" action="{% url 'events:code-roster-remove' code.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="section" value="{{ active_section }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No schedule codes are on the roster yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+            {% if active_section == 'airspace' %}
+            {% include 'events/partials/flight_clearances.html' %}
+            {% endif %}
+            {% if active_section == 'codes' %}
+            {% include 'events/partials/flight_code_scl_editor.html' %}
+            {% endif %}
+            {% if active_section == 'simulators' %}
+            <section class="events-roster-panel" id="simulator-spins" aria-label="SPINS">
+                <div class="events-roster-panel-header">
+                    <h2>SPINS</h2>
+                    {% if editing_spins %}<a href="{% url 'events:roster' %}?section=simulators#simulator-spins" class="btn btn-sm btn-outline-dark">New SPINS</a>{% endif %}
+                </div>
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="simulator_spins">
+                    <input type="hidden" name="section" value="simulators">
+                    {% if editing_spins %}<input type="hidden" name="spins_id" value="{{ editing_spins.pk }}">{% endif %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ spins_form.title.id_for_label }}">Title</label>
+                        {{ spins_form.title }}
+                        {% for error in spins_form.title.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% for error in spins_form.non_field_errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+                    <button type="submit" class="btn btn-dark">{% if editing_spins %}Save SPINS{% else %}Add SPINS{% endif %}</button>
+                </form>
+                <div class="events-roster-list">
+                    {% for spins in simulator_spins_options %}
+                    <article class="events-roster-item">
+                        <div><strong>{{ spins.title }}</strong></div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:roster' %}?section=simulators&spins={{ spins.pk }}#simulator-spins" class="btn btn-sm btn-outline-dark" aria-label="Edit {{ spins.title }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                            <form method="post">
+                                {% csrf_token %}
+                                <input type="hidden" name="form_type" value="simulator_spins_remove">
+                                <input type="hidden" name="section" value="simulators">
+                                <input type="hidden" name="spins_id" value="{{ spins.pk }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ spins.title }}"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                            </form>
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% include 'events/partials/node_template_recurrence.html' %}
+{% if active_section == 'pilots' %}<script src="{% static 'js/pilot-qualification-colors.js' %}?v=1"></script>{% endif %}
+{% if active_section == 'codes' %}<script src="{% static 'js/scl-builder.js' %}?v=1"></script>{% endif %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const codeForm = document.querySelector('#code-roster-form form');
+    if (!codeForm) {
+        return;
+    }
+
+    const codeTypeSelect = codeForm.querySelector('[name="code_type"]');
+    if (!codeTypeSelect) {
+        return;
+    }
+
+    const dutyOnlyFields = ['default_start_time', 'default_end_time', 'recurrence', 'recurrence_day_of_week'];
+
+    function syncDutySnivFields() {
+        const isSniv = codeTypeSelect.value === 'sniv';
+        dutyOnlyFields.forEach(function (fieldName) {
+            const fieldWrap = codeForm.querySelector('[data-code-field="' + fieldName + '"]');
+            if (fieldWrap) {
+                fieldWrap.hidden = isSniv;
+            }
+        });
+    }
+
+    codeTypeSelect.addEventListener('change', syncDutySnivFields);
+    syncDutySnivFields();
+});
+</script>
+{% endblock %}

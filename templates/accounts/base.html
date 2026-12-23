@@ -1,0 +1,25 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block title %}MAG-12 Scheduling | {{ page_title|default:'Account' }}{% endblock title %}
+{% block extra_css %}<link href="{% static 'login.css' %}?v=3" rel="stylesheet">{% endblock extra_css %}
+{% block navbar %}{% endblock navbar %}
+{% block content %}
+<main class="planner-login-page planner-account-page">
+    <header class="planner-login-header">
+        <div class="planner-login-header-inner">
+            <h1>MAG-12 Scheduling</h1>
+            {% include 'landing/partials/time_hack_clock.html' %}
+        </div>
+    </header>
+    <section class="planner-login-content">
+        <div class="planner-login-card planner-account-card">
+            <h2>{{ page_title }}</h2>
+            {% if messages %}{% for message in messages %}<p class="planner-account-message" role="status">{{ message }}</p>{% endfor %}{% endif %}
+            {% block account_content %}{% endblock account_content %}
+            <div class="planner-login-links">
+                {% if user.is_authenticated %}<a href="{% url 'events:home' %}" class="btn planner-account-link">Schedules</a>{% else %}<a href="{% url 'login' %}" class="btn planner-account-link">Log In</a>{% endif %}
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock content %}

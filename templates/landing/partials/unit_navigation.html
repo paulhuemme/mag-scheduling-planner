@@ -1,0 +1,28 @@
+<nav class="mag-unit-navigation" aria-label="MAG-12 unit schedules">
+    <strong class="mag-unit-heading">MAG-12</strong>
+    <div class="mag-unit-buttons">
+        {% for unit in scheduling_units %}
+        <a href="{{ unit.url }}" class="btn mag-unit-button{% if unit.active %} active{% endif %}" title="{{ unit.description }}"{% if unit.active %} aria-current="true"{% endif %}>{{ unit.name }}</a>
+        {% endfor %}
+    </div>
+    <div class="mag-schedule-links" aria-label="{{ scheduling_unit.name }} schedules">
+        <a href="{{ unit_month_url }}">Monthly</a>
+        <a href="{{ unit_week_url }}">Weekly</a>
+        {% if unit_mx_url %}<a href="{{ unit_mx_url }}">MX</a>{% endif %}
+        <a href="{{ unit_links_url }}">Links</a>
+    </div>
+    {% if user.is_authenticated %}
+    <a href="{% url 'account-settings' %}" class="btn mag-unit-button" title="Account settings">
+        <i class="fas fa-cog" aria-hidden="true"></i> Settings
+    </a>
+    {% if user.is_superuser %}
+    <a href="{% url 'access-review' %}" class="btn mag-unit-button">Access Requests</a>
+    {% endif %}
+    <form method="post" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn mag-unit-button" title="Log out">
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Log Out
+        </button>
+    </form>
+    {% endif %}
+</nav>

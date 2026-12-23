@@ -1,0 +1,5 @@
+<div class="working-schedule-cell{% if cell.edited %} working-schedule-cell-edited{% endif %}"
+     data-section="performance" data-row-key="{{ cell.row_key }}" data-field="{{ cell.field }}" data-original-value="">
+    <div class="working-schedule-cell-content" {% if can_manage_unit and not cell.read_only %}contenteditable="true"{% else %}tabindex="0"{% endif %}
+         role="textbox" aria-label="{{ cell.label }}"{% if not can_manage_unit or cell.read_only %} aria-readonly="true"{% endif %}>{{ cell.value|linebreaksbr }}</div>
+</div>

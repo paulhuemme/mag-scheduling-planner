@@ -1,0 +1,353 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'working-schedule-compact.css' %}?v=7">
+{% endblock %}
+
+{% block content %}
+<div class="events-page working-flight-schedule-page">
+    <section class="events-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">Working Flight Schedule</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{{ back_to_schedule_url }}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-arrow-left"></i> Back to Weekly
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-fluid events-content pb-5">
+        <section class="working-schedule-card">
+            <div class="pilot-schedule-topbar">
+                <div class="pilot-schedule-title">
+                    <div class="pilot-schedule-title-copy">
+                        <span>Working Sheet</span>
+                        <h2>{{ selected_day_label }}</h2>
+                    </div>
+                    {% include 'landing/partials/time_hack_clock.html' %}
+                </div>
+                <div class="pilot-schedule-admin-links working-schedule-header-actions">
+                    <span id="workingScheduleSaveStatus" aria-live="polite"></span>
+                </div>
+            </div>
+
+            <nav class="pilot-week-tabs working-schedule-tabs" aria-label="Working flight schedule week days">
+                <a href="{% url 'events:working-flight-schedule' %}?week={{ previous_week }}" class="pilot-week-tab pilot-week-tab-arrow">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                {% for day in week_days %}
+                <a href="{{ day.url }}" class="pilot-week-tab {% if day.active %}active{% endif %}">
+                    <strong>{{ day.label }}</strong>
+                    <span>{{ day.short_date }}</span>
+                </a>
+                {% endfor %}
+                <a href="{% url 'events:working-flight-schedule' %}?week={{ next_week }}" class="pilot-week-tab pilot-week-tab-arrow">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+                {% if scheduling_unit.flies_aircraft %}
+                <a href="{% url 'events:weekly-summary' %}?week={{ current_week }}" class="pilot-week-tab pilot-week-summary-link">
+                    <i class="fas fa-chart-bar"></i>
+                    <span>Weekly Summary</span>
+                </a>
+                {% endif %}
+            </nav>
+
+            <div class="working-schedule-sheet">
+                {% for section in working_sections %}
+                <section class="working-schedule-section">
+                    <h3>{{ section.title }}</h3>
+                    <div class="working-schedule-table-wrap">
+                        <table class="working-schedule-table">
+                            <colgroup>
+                                {% for column in section.columns %}
+                                <col data-field="{{ column.key }}">
+                                {% endfor %}
+                            </colgroup>
+                            <thead>
+                                <tr>
+                                    {% for column in section.columns %}
+                                    <th>{{ column.label }}</th>
+                                    {% endfor %}
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for row in section.rows %}
+                                <tr>
+                                    {% for cell in row.cells %}
+                                    <td
+                                        class="working-schedule-cell {% if cell.edited and cell.input_type != 'completion' %}working-schedule-cell-edited{% endif %} {% if cell.input_type == 'completion' %}working-schedule-completion-cell{% endif %}"
+                                        spellcheck="false"
+                                        data-section="{{ section.key }}"
+                                        data-row-key="{{ row.key }}"
+                                        data-field="{{ cell.field }}"
+                                        data-original-value="{{ cell.original_value }}"
+                                        {% if cell.input_type == 'completion' %}data-completion-value="{{ cell.value }}"{% endif %}
+                                        aria-label="{{ section.title }} {{ cell.label }}">
+                                        {% if cell.input_type == 'aircraft_select' %}
+                                        <select class="form-select working-aircraft-select" aria-label="Aircraft for {{ row.key }}"{% if not can_manage_unit %} disabled{% endif %}><option value="">Aircraft</option>{% if cell.value and not cell.value_in_options %}<option value="{{ cell.value }}" selected>{{ cell.value }} - not on status board</option>{% endif %}{% for aircraft in cell.aircraft_options %}<option value="{{ aircraft.value }}" {% if aircraft.value == cell.value %}selected{% endif %}>{{ aircraft.label }}</option>{% endfor %}</select>
+                                        {% elif cell.input_type == 'completion' %}
+                                        <div class="working-completion-options" role="group" aria-label="Flight completion">
+                                            <button type="button" class="working-completion-button working-completion-yes" data-value="yes" aria-label="Completed as written" aria-pressed="{% if cell.value == 'yes' %}true{% else %}false{% endif %}" title="Completed as written"{% if not can_manage_unit %} disabled{% endif %}><i class="fas fa-check" aria-hidden="true"></i></button>
+                                            <button type="button" class="working-completion-button working-completion-no" data-value="no" aria-label="Not completed as written" aria-pressed="{% if cell.value == 'no' %}true{% else %}false{% endif %}" title="Not completed as written"{% if not can_manage_unit %} disabled{% endif %}><i class="fas fa-times" aria-hidden="true"></i></button>
+                                        </div>
+                                        {% else %}<div class="working-schedule-cell-content" {% if can_manage_unit and not cell.read_only %}contenteditable="true"{% else %}tabindex="0"{% endif %} role="textbox" aria-label="{{ section.title }} {{ cell.label }}"{% if not can_manage_unit or cell.read_only %} aria-readonly="true"{% endif %}>{{ cell.value|linebreaksbr }}</div>{% endif %}
+                                    </td>
+                                    {% endfor %}
+                                </tr>
+                                {% empty %}
+                                <tr>
+                                    <td colspan="{{ section.columns|length }}" class="working-schedule-empty">No scheduled {{ section.title|lower }} for this day.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                {% endfor %}
+                {% include 'events/partials/working_schedule_footer.html' %}
+            </div>
+        </section>
+    </div>
+</div>
+
+{% if can_manage_unit %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const csrfToken = '{{ csrf_token }}';
+    const updateUrl = '{{ working_cell_update_url }}';
+    const scheduleDate = '{{ selected_date_iso }}';
+    const status = document.getElementById('workingScheduleSaveStatus');
+
+    function normalizeCellText(value) {
+        return String(value || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    }
+
+    function getCellValue(cell) {
+        if (cell.dataset.field === 'completed') {
+            return cell.dataset.completionValue || '';
+        }
+        const select = cell.querySelector('select');
+        if (select) {
+            return select.value || '';
+        }
+        return (cell.querySelector('.working-schedule-cell-content') || cell).innerText || '';
+    }
+
+    function setStatus(message, isError) {
+        if (!status) {
+            return;
+        }
+        status.textContent = message;
+        status.classList.toggle('working-schedule-save-error', Boolean(isError));
+    }
+
+    function setCellEditedState(cell) {
+        if (cell.dataset.field === 'completed') {
+            return;
+        }
+        const originalValue = normalizeCellText(cell.dataset.originalValue || '');
+        const currentValue = normalizeCellText(getCellValue(cell));
+        cell.classList.toggle('working-schedule-cell-edited', currentValue !== originalValue);
+    }
+
+    function setCompletionValue(cell, value) {
+        cell.dataset.completionValue = value;
+        cell.querySelectorAll('.working-completion-button').forEach(function (button) {
+            button.setAttribute('aria-pressed', String(button.dataset.value === value));
+        });
+    }
+
+    function updateRelatedCells(cell, relatedCells) {
+        const row = cell.closest('tr');
+        Object.entries(relatedCells || {}).forEach(function (entry) {
+            const target = row ? Array.from(row.querySelectorAll('.working-schedule-cell')).find(function (candidate) {
+                return candidate.dataset.field === entry[0];
+            }) : null;
+            if (!target) return;
+            const previousOriginal = normalizeCellText(target.dataset.originalValue || '');
+            const content = target.querySelector('.working-schedule-cell-content') || target;
+            const currentValue = normalizeCellText(content.innerText || '');
+            target.dataset.originalValue = entry[1].original_value || '';
+            if (currentValue === previousOriginal || currentValue === normalizeCellText(entry[1].value || '')) {
+                content.innerText = entry[1].value || '';
+            }
+            setCellEditedState(target);
+        });
+    }
+
+    async function saveCell(cell) {
+        const body = new URLSearchParams();
+        body.set('date', scheduleDate);
+        body.set('section', cell.dataset.section || '');
+        body.set('row_key', cell.dataset.rowKey || '');
+        body.set('field', cell.dataset.field || '');
+        body.set('original_value', cell.dataset.originalValue || '');
+        body.set('value', normalizeCellText(getCellValue(cell)));
+        setStatus('Saving...', false);
+
+        let response;
+        let data;
+        try {
+            response = await fetch(updateUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: body.toString(),
+            });
+            data = await response.json();
+        } catch (error) {
+            setStatus('Could not save that edit.', true);
+            return false;
+        }
+        if (!response.ok || !data.ok) {
+            setStatus(data.error || 'Could not save that edit.', true);
+            return false;
+        }
+        const isCompletion = cell.dataset.field === 'completed';
+        if (!isCompletion) {
+            cell.classList.toggle('working-schedule-cell-edited', Boolean(data.edited));
+        }
+        const select = cell.querySelector('select');
+        if (isCompletion) {
+            setCompletionValue(cell, data.value || '');
+        } else if (select && normalizeCellText(data.value || '') !== normalizeCellText(select.value || '')) {
+            select.value = data.value || '';
+        } else if (!select && normalizeCellText(data.value || '') !== normalizeCellText(getCellValue(cell))) {
+            (cell.querySelector('.working-schedule-cell-content') || cell).innerText = data.value || '';
+        }
+        updateRelatedCells(cell, data.related_cells);
+        if (typeof data.aircraft_rows_html === 'string') {
+            const footer = document.getElementById('workingAircraftFooterRows');
+            if (footer) {
+                footer.innerHTML = data.aircraft_rows_html;
+                bindWorkingTextCells(footer);
+            }
+        }
+        setStatus(isCompletion ? (data.value ? 'Flight result saved.' : 'Flight result cleared.') : (data.edited ? 'Change saved.' : 'Cell matches the planned schedule.'), false);
+        return true;
+    }
+
+    function bindWorkingTextCells(root) {
+        root.querySelectorAll('.working-schedule-cell-content[contenteditable="true"]').forEach(function (content) {
+            if (content.dataset.bound) return;
+            content.dataset.bound = 'true';
+            const cell = content.closest('.working-schedule-cell');
+            content.addEventListener('input', function () {
+                setCellEditedState(cell);
+            });
+            content.addEventListener('blur', function () {
+                saveCell(cell);
+            });
+            content.addEventListener('keydown', function (event) {
+                if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    content.blur();
+                }
+            });
+        });
+    }
+    bindWorkingTextCells(document);
+
+    document.querySelectorAll('.working-aircraft-select').forEach(function (select) {
+        select.addEventListener('change', function () {
+            const cell = select.closest('.working-schedule-cell');
+            if (!cell) {
+                return;
+            }
+            setCellEditedState(cell);
+            saveCell(cell);
+        });
+    });
+
+    document.querySelectorAll('.working-schedule-completion-cell').forEach(function (cell) {
+        const buttons = Array.from(cell.querySelectorAll('.working-completion-button'));
+        buttons.forEach(function (button) {
+            button.addEventListener('click', async function () {
+                const previousValue = cell.dataset.completionValue || '';
+                const nextValue = previousValue === button.dataset.value ? '' : button.dataset.value;
+                setCompletionValue(cell, nextValue);
+                buttons.forEach(function (option) { option.disabled = true; });
+                const saved = await saveCell(cell);
+                if (!saved) {
+                    setCompletionValue(cell, previousValue);
+                }
+                buttons.forEach(function (option) { option.disabled = false; });
+            });
+        });
+    });
+
+    function padClockValue(value) {
+        return String(value).padStart(2, '0');
+    }
+
+    function updateClock() {
+        const now = new Date();
+        const tokyoFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'Asia/Tokyo',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+        });
+        const zuluFormatter = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'UTC',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false,
+        });
+        const parts = Object.fromEntries(tokyoFormatter.formatToParts(now).map(function (part) {
+            return [part.type, part.value];
+        }));
+        const zuluParts = Object.fromEntries(zuluFormatter.formatToParts(now).map(function (part) {
+            return [part.type, part.value];
+        }));
+        const hour = Number(parts.hour || 0) % 24;
+        const minute = Number(parts.minute || 0);
+        const second = Number(parts.second || 0);
+        const zuluHour = Number(zuluParts.hour || 0) % 24;
+        const zuluMinute = Number(zuluParts.minute || 0);
+        const zuluSecond = Number(zuluParts.second || 0);
+        const hourDegrees = ((hour % 12) * 30) + (minute * 0.5);
+        const minuteDegrees = minute * 6;
+        const secondDegrees = second * 6;
+
+        document.querySelectorAll('[data-time-hack-clock]').forEach(function (clock) {
+            const hourHand = clock.querySelector('[data-clock-hour-hand]');
+            const minuteHand = clock.querySelector('[data-clock-minute-hand]');
+            const secondHand = clock.querySelector('[data-clock-second-hand]');
+            const digitalClock = clock.querySelector('[data-clock-digital]');
+            const zuluClock = clock.querySelector('[data-clock-zulu]');
+
+            if (hourHand) {
+                hourHand.style.transform = 'translateX(-50%) rotate(' + hourDegrees + 'deg)';
+            }
+            if (minuteHand) {
+                minuteHand.style.transform = 'translateX(-50%) rotate(' + minuteDegrees + 'deg)';
+            }
+            if (secondHand) {
+                secondHand.style.transform = 'translateX(-50%) rotate(' + secondDegrees + 'deg)';
+            }
+            if (digitalClock) {
+                digitalClock.textContent = padClockValue(hour) + ':' + padClockValue(minute) + ':' + padClockValue(second) + ' JST';
+            }
+            if (zuluClock) {
+                zuluClock.textContent = padClockValue(zuluHour) + ':' + padClockValue(zuluMinute) + ':' + padClockValue(zuluSecond) + ' Zulu';
+            }
+        });
+    }
+
+    updateClock();
+    window.setInterval(updateClock, 1000);
+});
+</script>
+{% endif %}
+{% endblock %}

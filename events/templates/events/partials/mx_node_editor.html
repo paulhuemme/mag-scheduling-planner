@@ -1,0 +1,14 @@
+{% if can_edit_maintenance %}
+<form class="mx-node-date-editor" data-mx-node-editor data-update-url="{{ maintenance_plan_update_url }}" hidden>
+    {% csrf_token %}
+    <h3 data-mx-editor-title>MX Node</h3>
+    <input type="hidden" name="node_id">
+    <label>Start Date<input class="form-control" type="date" name="plan_date" required></label>
+    <label data-mx-range-field>End Date<input class="form-control" type="date" name="end_date" required></label>
+    <label>Start Time<input class="form-control" type="time" name="start_time" required></label>
+    <label data-mx-range-field>End Time<input class="form-control" type="time" name="end_time" required></label>
+    <label>Notes<textarea class="form-control" name="notes" rows="4"></textarea></label>
+    <button class="btn btn-dark" type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save</button>
+    <p data-mx-editor-status role="status"></p>
+</form>
+{% endif %}

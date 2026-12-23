@@ -1,0 +1,264 @@
+<section class="pilot-schedule-lane" data-lane-section="{{ lane.key }}">
+    <div class="pilot-lane-title pilot-lane-heading {% if lane.key == 'flights' and can_manage_unit %}pilot-lane-heading-with-actions{% endif %}">
+        <button type="button" class="pilot-lane-toggle pilot-lane-toggle-button" data-lane-toggle="{{ lane.key }}" aria-expanded="true">
+            <span>{{ lane.label }}</span>
+            <i class="fas fa-chevron-up" aria-hidden="true"></i>
+        </button>
+        {% if lane.key == 'flights' and can_manage_unit %}
+        <div class="pilot-lane-actions flight-clipboard-tools" aria-label="Flight actions">
+            <button type="button" class="btn btn-sm btn-dark" id="scheduleGroupSelectedButton">
+                <i class="fas fa-object-group"></i> Group
+            </button>
+            <button type="button" class="btn btn-sm btn-dark" id="scheduleUngroupSelectedButton">
+                <i class="fas fa-object-ungroup"></i> Ungroup
+            </button>
+            <button type="button" class="btn btn-sm btn-warning flight-clipboard-button" id="flightMultiSelect" title="Select flights, notes, and airspace" aria-label="Select flights, notes, and airspace" aria-pressed="false"><i class="fas fa-mouse-pointer" aria-hidden="true"></i> Select</button>
+            <button type="button" class="btn btn-sm btn-warning flight-clipboard-button" id="flightSelectAll" title="Select all flight nodes" aria-label="Select all flight nodes"><i class="fas fa-check-double" aria-hidden="true"></i> All</button>
+            <button type="button" class="btn btn-sm btn-warning flight-clipboard-button" id="flightCopy" title="Copy flights (Ctrl+C)" aria-label="Copy flights" disabled><i class="far fa-copy" aria-hidden="true"></i> Copy</button>
+            <button type="button" class="btn btn-sm btn-warning flight-clipboard-button" id="flightPaste" title="Paste flights (Ctrl+V)" aria-label="Paste flights" disabled><i class="fas fa-paste" aria-hidden="true"></i> Paste</button>
+            <small id="flightClipboardStatus" role="status"></small>
+        </div>
+        {% endif %}
+    </div>
+    {% if lane.key == 'maintenance' %}
+    <div class="maintenance-availability-tally maintenance-availability-tally-dashboard" aria-label="Projected aircraft availability">
+        <span class="maintenance-availability-group">
+            <em>Projected</em>
+            <span><i class="mx-legend-box mx-legend-good"></i> PMC {{ maintenance_projected_aircraft_tally.pmc }}</span>
+            <span><i class="mx-legend-box mx-legend-standby"></i> FMC {{ maintenance_projected_aircraft_tally.fmc }}</span>
+            <strong>Flyable {{ maintenance_projected_aircraft_tally.flyable }}</strong>
+        </span>
+    </div>
+    {% endif %}
+    <div class="pilot-lane-body" data-lane-body="{{ lane.key }}">
+    <div class="pilot-lane-grid pilot-lane-grid-{{ lane.key }}" style="--lane-rows: {{ lane.row_count }};">
+        {% if lane.key == 'flights' and monthly_flow_windows %}
+        {% for flow in monthly_flow_windows %}
+        <span
+            class="pilot-monthly-flow-window pilot-monthly-flow-window-in-lane"
+            style="grid-column: {{ flow.start_index }} / span {{ flow.span }};"
+            title="{{ flow.title }} {{ flow.start_label }}-{{ flow.end_label }}">
+            <strong>{{ flow.start_label }}-{{ flow.end_label }}</strong>
+            <small>{{ flow.wave_plan|default:flow.title }}</small>
+        </span>
+        {% endfor %}
+        {% endif %}
+        {% for cell in lane.cells %}
+        <div
+            class="pilot-schedule-cell"
+            data-lane="{{ lane.key }}"
+            data-date="{{ selected_date_iso }}"
+            data-time="{{ cell.value }}"
+            data-extra-rows="1"
+            style="grid-column: {{ cell.index }};"></div>
+        {% endfor %}
+
+        {% for item in lane.items %}
+        <article
+            class="pilot-schedule-block {% if item.is_compact %}pilot-schedule-compact{% endif %} {% if item.has_brief_debrief %}pilot-schedule-has-brief-debrief{% endif %} {% if item.is_grouped or item.group_key %}pilot-schedule-grouped{% endif %} {% if item.is_note %}pilot-schedule-note-block{% endif %} {% if item.is_maintenance_readiness %}pilot-maintenance-readiness-block{% endif %} {% if item.code_type == 'airspace' %}pilot-schedule-airspace-{{ item.airspace_status }}{% endif %} {% if item.kind == 'assignment' or item.kind == 'meeting' %}{% if can_manage_unit %}pilot-schedule-draggable{% endif %}{% endif %}"
+            {% if item.kind == 'assignment' or item.kind == 'meeting' %}{% if can_manage_unit %}draggable="true"{% endif %}{% endif %}
+            data-assignment-id="{% if item.kind == 'assignment' %}{{ item.id }}{% endif %}"
+            data-node-type="{% if item.kind == 'meeting' %}meeting{% elif item.kind == 'assignment' %}assignment{% else %}{{ item.kind }}{% endif %}"
+            data-node-id="{% if item.kind == 'meeting' %}{{ item.meeting_id }}{% endif %}"
+            data-meeting-id="{% if item.kind == 'meeting' %}{{ item.meeting_id }}{% endif %}"
+            data-lane="{{ item.lane }}"
+            data-title="{{ item.raw_title }}"
+            data-node-line="{{ item.node_line }}"
+            data-subtitle="{{ item.subtitle }}"
+            data-is-notes-node="{% if item.is_note %}true{% else %}false{% endif %}"
+            data-is-sniv="{% if item.is_sniv %}true{% else %}false{% endif %}"
+            data-pilot-id="{{ item.pilot_id }}"
+            data-pilot-name="{{ item.pilot_name }}"
+            data-secondary-pilot-id="{{ item.secondary_pilot_id }}"
+            data-secondary-pilot-name="{{ item.secondary_pilot_name }}"
+            data-is-grouped="{% if item.is_grouped %}true{% else %}false{% endif %}"
+            data-code-id="{{ item.code_id }}"
+            data-scl-configuration-id="{{ item.scl_configuration_id }}"
+            data-scl-configuration-code="{{ item.scl_configuration_code }}"
+            data-scl-configurations="{{ item.scl_configurations_json }}"
+            data-simulator-spins-id="{{ item.simulator_spins_id }}"
+            data-simulator-spins-title="{{ item.simulator_spins_title }}"
+            data-simulator-console-operator-id="{{ item.simulator_console_operator_id }}"
+            data-simulator-console-operator-name="{{ item.simulator_console_operator_name }}"
+            data-code-ids="{{ item.code_ids|join:',' }}"
+            data-flight-codes="{{ item.flight_codes_json }}"
+            data-code-type="{{ item.code_type }}"
+            data-airspace-subselection-id="{{ item.airspace_subselection_id }}"
+            data-airspace-subselection-ids="{{ item.airspace_subselection_ids_csv }}"
+            data-airspace-status="{{ item.airspace_status }}"
+            data-airspace-status-label="{{ item.airspace_status_label }}"
+            data-external-agency-id="{{ item.external_agency_id }}"
+            data-external-agency-shop="{{ item.external_agency_shop }}"
+            data-external-status-id="{{ item.external_status_id }}"
+            data-external-poc-name="{{ item.external_poc_name }}"
+            data-external-poc-number="{{ item.external_poc_number }}"
+            data-external-poc-email="{{ item.external_poc_email }}"
+            data-group-key="{{ item.group_key }}"
+            data-group-label="{{ item.group_label }}"
+            data-group-display="{{ item.group_display }}"
+            data-group-order="{{ item.group_order|default:0 }}"
+            data-vertical-row="{{ item.vertical_row }}"
+            data-display-height-rows="{{ item.display_height_rows|default:1 }}"
+            data-qualification-rank="{{ item.qualification_rank }}"
+            data-start-weather="{{ item.start_weather }}"
+            data-end-weather="{{ item.end_weather }}"
+            data-start-weather-label="{{ item.start_weather_label }}"
+            data-end-weather-label="{{ item.end_weather_label }}"
+            data-departure-airport="{{ item.departure_airport }}"
+            data-arrival-airport="{{ item.arrival_airport }}"
+            data-start-time="{{ item.start_value }}"
+            data-end-time="{{ item.end_value }}"
+            data-meeting-attendees="{{ item.meeting_attendees }}"
+            data-meeting-poc="{{ item.meeting_poc }}"
+            data-notes="{{ item.notes }}"
+            data-current-color="{{ item.color }}"
+            data-has-brief-debrief="{% if item.has_brief_debrief %}true{% else %}false{% endif %}"
+            data-brief-slots="{{ item.brief_slots|default:0 }}"
+            data-brief-hours="{{ item.brief_hours|default:0 }}"
+            data-debrief-slots="{{ item.debrief_slots|default:0 }}"
+            data-debrief-hours="{{ item.debrief_hours|default:0 }}"
+            data-brief-start-index="{{ item.brief_start_index|default:0 }}"
+            data-brief-span="{{ item.brief_span|default:0 }}"
+            data-debrief-start-index="{{ item.debrief_start_index|default:0 }}"
+            data-debrief-span="{{ item.debrief_span|default:0 }}"
+            data-brief-debrief-opacity="{{ item.brief_debrief_opacity|default:0.45 }}"
+            style="grid-column: {{ item.start_index }} / span {{ item.span }}; grid-row: {{ item.stack_row }} / span {{ item.display_height_rows|default:1 }}; background: {{ item.color }}; --brief-debrief-opacity: {{ item.brief_debrief_opacity|default:0.45 }}; {% if item.is_overlayed %}z-index: {{ item.group_count|add:4 }}; transform: translateY({{ item.group_count }}px);{% endif %}">
+            {% if item.has_brief_debrief and item.brief_span %}
+            <span
+                class="pilot-brief-extension pilot-brief-extension-brief"
+                data-brief-debrief-for="{{ item.id }}"
+                data-brief-debrief-type="brief"
+                aria-label="Brief time"
+                title="Brief"
+                style="width: {{ item.brief_width_percent|default:0 }}%; --brief-debrief-opacity: {{ item.brief_debrief_opacity|default:0.45 }};"></span>
+            {% endif %}
+            {% if item.has_brief_debrief and item.debrief_span %}
+            <span
+                class="pilot-brief-extension pilot-brief-extension-debrief"
+                data-brief-debrief-for="{{ item.id }}"
+                data-brief-debrief-type="debrief"
+                aria-label="Debrief time"
+                title="Debrief"
+                style="width: {{ item.debrief_width_percent|default:0 }}%; --brief-debrief-opacity: {{ item.brief_debrief_opacity|default:0.45 }};"></span>
+            {% endif %}
+            <strong>
+                <span>{% if item.is_note and item.notes %}{{ item.notes|linebreaksbr }}{% else %}{{ item.node_line }}{% endif %}</span>
+            </strong>
+            {% if item.is_sniv and item.notes %}
+            <span class="pilot-sniv-info" tabindex="0" aria-label="SNIV notes">
+                <i class="fas fa-info-circle"></i>
+                <span>{{ item.notes }}</span>
+            </span>
+            {% endif %}
+            <small hidden></small>
+            {% if False and item.kind == 'assignment' and item.code_type == 'airspace' and can_manage_unit %}
+            <div class="pilot-airspace-dropdown" aria-label="Airspace sub selections">
+                <button type="button" class="pilot-airspace-dropdown-toggle">
+                    Airspace Options
+                </button>
+                <div class="pilot-airspace-dropdown-menu">
+                    <div class="pilot-airspace-menu-top">
+                        <select class="pilot-airspace-status-select" aria-label="Airspace reservation status">
+                            <option value="unreserved" {% if item.airspace_status == 'unreserved' %}selected{% endif %}>Unreserved</option>
+                            <option value="reserved" {% if item.airspace_status == 'reserved' %}selected{% endif %}>Reserved</option>
+                            <option value="approved" {% if item.airspace_status == 'approved' %}selected{% endif %}>Approved</option>
+                        </select>
+                    </div>
+                    <label class="pilot-airspace-option-row">
+                        <input type="checkbox" value="__all__">
+                        <span>All Options</span>
+                    </label>
+                {% for subselection in airspace_subselections %}
+                {% if subselection.airspace_id == item.code_id %}
+                    <label class="pilot-airspace-option-row {% if subselection.id in item.airspace_subselection_ids %}pilot-airspace-option-selected{% endif %}">
+                        <input type="checkbox" value="{{ subselection.id }}" data-color="{{ subselection.color }}" {% if subselection.id in item.airspace_subselection_ids %}checked{% endif %}>
+                        <span>{{ subselection.name }}</span>
+                    </label>
+                {% endif %}
+                {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+            {% if False and item.kind == 'assignment' and item.code_type == 'mx' and can_manage_unit %}
+            <div class="pilot-mx-location-control" aria-label="MX location">
+                <select class="pilot-airport-select" data-airport-position="departure" aria-label="MX location">
+                    <option value="">Location</option>
+                    {% for airport in flight_airports %}
+                    <option value="{{ airport.icao }}" {% if item.departure_airport == airport.icao %}selected{% endif %}>{{ airport.icao }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            {% if False and item.external_agency_id and item.kind == 'assignment' and can_manage_unit %}
+            <select class="pilot-external-status-select" aria-label="External agency status">
+                {% for status in external_statuses %}
+                <option value="{{ status.id }}" data-color="{{ status.color }}" {% if item.external_status_id == status.id %}selected{% endif %}>{{ status.label }}</option>
+                {% endfor %}
+            </select>
+            {% endif %}
+            {% if False and item.kind == 'assignment' and item.lane == 'flights' and can_manage_unit %}
+            <div class="pilot-node-pilot-control" aria-label="Flight pilot">
+                <select class="pilot-node-pilot-select" aria-label="Flight pilot">
+                    <option value="">Pilot</option>
+                    {% for pilot in pilots %}
+                    <option value="{{ pilot.id }}" {% if item.pilot_id == pilot.id %}selected{% endif %}>{{ pilot.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            {% if False and item.kind == 'assignment' and item.lane == 'simulator' and can_manage_unit %}
+            <div class="pilot-node-pilot-control" aria-label="Simulator pilot">
+                <select class="pilot-node-pilot-select" aria-label="Simulator pilot">
+                    <option value="">Pilot</option>
+                    {% for pilot in pilots %}
+                    <option value="{{ pilot.id }}" {% if item.pilot_id == pilot.id %}selected{% endif %}>{{ pilot.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            {% if False and item.kind == 'assignment' and item.lane == 'planned_flow' and can_manage_unit %}
+            <div class="pilot-planned-flow-controls" aria-label="Duty and SNIV controls">
+                <select class="pilot-planned-flow-pilot-select" aria-label="Pilot name">
+                    <option value="">Name</option>
+                    {% for pilot in pilots %}
+                    <option value="{{ pilot.id }}" {% if item.pilot_id == pilot.id %}selected{% endif %}>{{ pilot.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            {% if False and item.kind == 'assignment' and item.lane == 'flights' and can_manage_unit %}
+            <div class="pilot-weather-controls" aria-label="Flight weather and airports">
+                <div class="pilot-airport-box pilot-airport-box-left">
+                    <span class="pilot-weather-icon pilot-weather-icon-start" title="{{ item.start_weather_label }}"></span>
+                    <select class="pilot-airport-select" data-airport-position="departure" aria-label="Departure airport">
+                        <option value="">DEP</option>
+                        {% for airport in flight_airports %}
+                        <option value="{{ airport.icao }}" {% if item.departure_airport == airport.icao %}selected{% endif %}>{{ airport.icao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="pilot-airport-box pilot-airport-box-right">
+                    <span class="pilot-weather-icon pilot-weather-icon-end" title="{{ item.end_weather_label }}"></span>
+                    <select class="pilot-airport-select" data-airport-position="arrival" aria-label="Arrival airport">
+                        <option value="">ARR</option>
+                        {% for airport in flight_airports %}
+                        <option value="{{ airport.icao }}" {% if item.arrival_airport == airport.icao %}selected{% endif %}>{{ airport.icao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            {% endif %}
+            {% if item.kind == 'assignment' and can_manage_unit %}
+            <button type="button" class="pilot-schedule-node-delete" aria-label="{% if item.is_note %}Delete note{% else %}Delete schedule node{% endif %}"{% if item.is_note %} title="Delete note"{% endif %}>
+                <i class="fas fa-times"></i>
+            </button>
+            <button type="button" class="pilot-schedule-resize-handle" aria-label="Resize schedule node"></button>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% if lane.key == 'planned_flow' or lane.key == 'flights' or lane.key == 'airspace' or lane.key == 'maintenance' or lane.key == 'simulator' or lane.key == 'meeting' %}
+    <div class="other-unit-grid" data-other-unit-lane="{{ lane.key }}" hidden></div>
+    {% endif %}
+    </div>
+</section>

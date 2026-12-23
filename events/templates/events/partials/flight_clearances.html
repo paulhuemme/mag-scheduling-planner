@@ -1,0 +1,36 @@
+<section class="events-roster-panel" id="flight-clearances" aria-label="Flight clearances">
+    <div class="events-roster-panel-header">
+        <h2>Flight Clearances</h2>
+        {% if editing_clearance %}<a href="{% url 'events:roster' %}?section=airspace#flight-clearances" class="btn btn-sm btn-outline-dark">New Clearance</a>{% endif %}
+    </div>
+    <form method="post" class="events-roster-form">
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="flight_clearance">
+        <input type="hidden" name="section" value="airspace">
+        {% if editing_clearance %}<input type="hidden" name="clearance_id" value="{{ editing_clearance.pk }}">{% endif %}
+        <div class="mb-3">
+            <label class="form-label" for="{{ clearance_form.title.id_for_label }}">Title</label>
+            {{ clearance_form.title }}
+            {% for error in clearance_form.title.errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+        </div>
+        {% for error in clearance_form.non_field_errors %}<div class="text-danger">{{ error }}</div>{% endfor %}
+        <button type="submit" class="btn btn-dark">{% if editing_clearance %}Save Clearance{% else %}Add Clearance{% endif %}</button>
+    </form>
+    <div class="events-roster-list">
+        {% for clearance in flight_clearances %}
+        <article class="events-roster-item">
+            <div><strong>{{ clearance.title }}</strong></div>
+            <div class="events-roster-actions">
+                <a href="{% url 'events:roster' %}?section=airspace&clearance={{ clearance.pk }}#flight-clearances" class="btn btn-sm btn-outline-dark" aria-label="Edit {{ clearance.title }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="flight_clearance_remove">
+                    <input type="hidden" name="section" value="airspace">
+                    <input type="hidden" name="clearance_id" value="{{ clearance.pk }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ clearance.title }}"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>

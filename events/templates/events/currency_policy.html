@@ -1,0 +1,22 @@
+{% extends 'landing/base.html' %}{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'currency-tools.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="container currency-tools">
+    {% include 'events/partials/currency_navigation.html' %}
+    <form method="post" class="currency-panel">{% csrf_token %}
+        {% if policy_form.instance.pk %}<input type="hidden" name="policy_id" value="{{ policy_form.instance.pk }}">{% endif %}
+        <h2>{% if policy_form.instance.pk %}Edit Rule{% else %}Add Rule{% endif %}</h2>
+        <div class="currency-field-grid">{% include 'events/partials/currency_fields.html' with currency_form=policy_form %}</div>
+        <h3>Requirements</h3>
+        {{ requirements.management_form }}{{ requirements.non_form_errors }}
+        <div id="currencyRequirements">{% for requirement in requirements %}
+            <fieldset class="currency-requirement"><legend>Requirement {{ forloop.counter }}</legend>
+                <div class="currency-field-grid">{% include 'events/partials/currency_fields.html' with currency_form=requirement %}</div>
+            </fieldset>
+        {% endfor %}</div>
+        <template id="currencyRequirementTemplate"><fieldset class="currency-requirement"><legend>Requirement</legend><div class="currency-field-grid">{% include 'events/partials/currency_fields.html' with currency_form=requirements.empty_form %}</div></fieldset></template>
+        <div class="currency-actions"><button type="button" id="currencyAddRequirement" class="btn btn-outline-dark">Add Requirement</button><button class="btn btn-dark" type="submit">Save Rule</button></div>
+    </form>
+</div>
+<script src="{% static 'js/currency-policy-editor.js' %}?v=1" defer></script>
+{% endblock %}

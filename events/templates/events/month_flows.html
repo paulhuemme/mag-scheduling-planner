@@ -1,0 +1,150 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page events-node-editor-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">{{ selected_flow_label }}</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{% url 'events:month-flows' %}?month={{ previous_month }}{% if selected_node_type %}&type={{ selected_node_type }}{% endif %}" class="btn btn-outline-light">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    <a href="{% url 'events:month' %}?month={{ selected_month }}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-calendar-alt"></i> Back to Month
+                    </a>
+                    <a href="{% url 'events:month-flows' %}?month={{ next_month }}{% if selected_node_type %}&type={{ selected_node_type }}{% endif %}" class="btn btn-outline-light">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        <section class="events-flow-editor-card">
+            <div class="events-flow-editor-heading">
+                <div>
+                    {% if selected_node_type != 'exercise' and selected_node_type != 'frag' %}
+                    <span>{{ month_label }}</span>
+                    {% endif %}
+                    <h2>{% if editing_flow %}Edit {{ selected_flow_label_singular }}{% else %}Add {{ selected_flow_label_singular }}{% endif %}</h2>
+                </div>
+                {% if editing_flow %}
+                <a href="{% url 'events:month-flows' %}?month={{ selected_month }}{% if selected_node_type %}&type={{ selected_node_type }}{% endif %}" class="btn btn-sm btn-outline-dark">
+                    <i class="fas fa-plus"></i> New
+                </a>
+                {% endif %}
+            </div>
+
+            <form method="post" class="events-flow-form events-month-flow-form">
+                {% csrf_token %}
+                {% if editing_flow %}
+                <input type="hidden" name="flow_id" value="{{ editing_flow.id }}">
+                {% endif %}
+                {% if selected_node_type %}
+                <input type="hidden" name="return_type" value="{{ selected_node_type }}">
+                {% endif %}
+                {% for field in form %}
+                {% if field.is_hidden %}
+                {{ field }}
+                {% else %}
+                <div>
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                <div class="events-flow-form-actions">
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="events-flow-list-card">
+            {% if selected_node_type != 'exercise' and selected_node_type != 'frag' %}
+            <div class="events-flow-editor-heading">
+                <div>
+                    <span>Planned Windows</span>
+                    <h2>{{ month_label }}</h2>
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="events-flow-list">
+                {% for flow in flows %}
+                <article class="events-flow-row{% if selected_node_type == 'exercise' %} events-exercise-row{% endif %}">
+                    {% if selected_node_type != 'exercise' %}
+                    <div class="events-flow-date">
+                        <strong>{{ flow.flow_date|date:"d" }}</strong>
+                        <span>{{ flow.flow_date|date:"D" }}</span>
+                    </div>
+                    {% endif %}
+                    <div class="events-flow-body">
+                        <h3>{{ flow.display_name }}</h3>
+                        <p>
+                            {% if flow.node_type == 'exercise' %}
+                            <span>{{ flow.recurrence_start_date|date:"M j, Y" }} - {{ flow.recurrence_end_date|date:"M j, Y" }}</span>
+                            {% elif flow.node_type == 'frag' %}
+                            <strong>{{ flow.start_time|time:"Hi" }}</strong>
+                            {% elif flow.node_type == 'event' %}
+                            <strong>Exercise</strong>
+                            {% elif flow.node_type == 'custom' %}
+                            <strong>{{ flow.duration_label }}</strong>
+                            {% else %}
+                            <strong>{{ flow.start_time|time:"Hi" }}-{{ flow.end_time|time:"Hi" }}</strong>
+                            <span>{{ flow.duration_label }}</span>
+                            {% endif %}
+                        </p>
+                        {% if flow.node_type == 'flight_window' %}
+                        <div class="events-flow-wave">
+                            <i class="fas fa-fighter-jet"></i>
+                            <span>{{ flow.wave_plan|default:"No wave plan entered" }}</span>
+                        </div>
+                        {% endif %}
+                        {% if flow.node_type != 'exercise' and flow.is_recurring %}
+                        <div class="events-flow-wave">
+                            <i class="fas fa-sync-alt"></i>
+                            <span>{{ flow.recurrence_start_date|date:"d M" }} - {{ flow.recurrence_end_date|date:"d M" }}</span>
+                        </div>
+                        {% endif %}
+                        {% if flow.node_type == 'frag' %}
+                        <small>{{ flow.poc_name }} | {{ flow.poc_phone }} | {{ flow.poc_email }}</small>
+                        {% endif %}
+                        {% if flow.notes %}
+                        <small>{{ flow.notes }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="events-flow-actions">
+                        <a href="{% url 'events:month-flows' %}?month={{ selected_month }}{% if selected_node_type %}&type={{ selected_node_type }}{% endif %}&flow={{ flow.id }}" class="btn btn-sm btn-outline-dark{% if selected_node_type == 'exercise' %} events-exercise-edit{% endif %}">
+                            <i class="fas fa-edit"></i> Edit
+                        </a>
+                        <form method="post" action="{% url 'events:month-flow-delete' flow.id %}">
+                            {% csrf_token %}
+                            {% if selected_node_type %}
+                            <input type="hidden" name="return_type" value="{{ selected_node_type }}">
+                            {% endif %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                </article>
+                {% empty %}
+                <div class="events-flow-empty">
+                    <i class="fas fa-stream"></i>
+                    <p>No monthly nodes have been added yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

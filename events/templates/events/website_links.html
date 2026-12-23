@@ -1,0 +1,71 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+
+{% block extra_css %}
+<link href="{% static 'website-links.css' %}?v=4" rel="stylesheet">
+{% endblock %}
+
+{% block content %}
+<div class="events-page website-links-page">
+    <h1 class="planner-page-title">Links</h1>
+    <div class="container events-content pb-5">
+        <div class="website-links-layout{% if can_manage_unit %} website-links-layout-editable{% endif %}">
+            <section aria-label="Website links">
+                {% for category in website_link_categories %}
+                <section class="website-link-category" aria-labelledby="link-category-{{ category.key }}">
+                <h2 id="link-category-{{ category.key }}">{{ category.label }}</h2>
+                <ul class="website-link-list">
+                    {% for link in category.links %}
+                    <li class="website-link-row">
+                        <div class="website-link-main">
+                            <a href="{{ link.url }}" class="website-link-title" target="_blank" rel="noopener noreferrer">
+                                <span>{{ link.title }}</span><i class="fas fa-external-link-alt" aria-hidden="true"></i>
+                            </a>
+                            <span class="website-link-url">{{ link.url }}</span>
+                        </div>
+                        {% if can_manage_unit %}
+                        <div class="website-link-actions">
+                            <a href="{% url 'events:links' %}?link={{ link.pk }}#websiteLinkEditor" class="btn btn-sm btn-dark website-link-action" title="Edit link" aria-label="Edit {{ link.title }}">
+                                <i class="fas fa-edit" aria-hidden="true"></i>
+                            </a>
+                            <form method="post" action="{% url 'events:link-remove' link.pk %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger website-link-action" title="Remove link" aria-label="Remove {{ link.title }}">
+                                    <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                                </button>
+                            </form>
+                        </div>
+                        {% endif %}
+                    </li>
+                    {% endfor %}
+                </ul>
+                </section>
+                {% empty %}
+                <p class="website-links-empty">No links yet.</p>
+                {% endfor %}
+            </section>
+            {% if can_manage_unit %}
+            <aside id="websiteLinkEditor" class="website-link-editor">
+                <h2>{% if editing_link %}Edit Link{% else %}Add Link{% endif %}</h2>
+                <form method="post" action="{% url 'events:links' %}">
+                    {% csrf_token %}
+                    {% if editing_link %}<input type="hidden" name="link_id" value="{{ editing_link.pk }}">{% endif %}
+                    {% for error in form.non_field_errors %}<div class="text-danger mb-3" role="alert">{{ error }}</div>{% endfor %}
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                    </div>
+                    {% endfor %}
+                    <div class="website-link-form-actions">
+                        <button type="submit" class="btn btn-dark"><i class="fas fa-save" aria-hidden="true"></i> Save Link</button>
+                        {% if editing_link %}<a href="{% url 'events:links' %}" class="btn btn-outline-light">Cancel</a>{% endif %}
+                    </div>
+                </form>
+            </aside>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,9 @@
+{{ currency_form.non_field_errors }}
+{% for field in currency_form %}
+{% if field.is_hidden %}{{ field }}{% else %}
+<div class="currency-field">
+    <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+    {{ field }}{{ field.errors }}
+</div>
+{% endif %}
+{% endfor %}

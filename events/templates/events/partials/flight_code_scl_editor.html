@@ -1,0 +1,37 @@
+<section class="events-roster-panel" id="flight-code-scl" aria-label="SCL editor">
+    <div class="events-roster-panel-header">
+        <h2>SCL</h2>
+        {% if editing_scl %}<a href="{% url 'events:roster' %}?section=codes#flight-code-scl" class="btn btn-sm btn-outline-dark">New SCL</a>{% endif %}
+    </div>
+    <form method="post" class="events-roster-form" data-scl-builder>
+        {% csrf_token %}
+        <input type="hidden" name="form_type" value="scl_configuration">
+        <input type="hidden" name="section" value="codes">
+        {% if editing_scl %}<input type="hidden" name="scl_id" value="{{ editing_scl.pk }}">{% endif %}
+        {% for error in scl_form.non_field_errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+        <div class="scl-character-selects">
+            <div class="mb-3"><label class="form-label" for="{{ scl_form.letter.id_for_label }}">Letters</label>{{ scl_form.letter }}{{ scl_form.letter.errors }}</div>
+            <div class="mb-3"><label class="form-label" for="{{ scl_form.number.id_for_label }}">Numbers</label>{{ scl_form.number }}{{ scl_form.number.errors }}</div>
+        </div>
+        <div class="mb-3"><label class="form-label" for="{{ scl_form.code.id_for_label }}">SCL</label>{{ scl_form.code }}{{ scl_form.code.errors }}</div>
+        <div class="mb-3"><label class="form-label" for="{{ scl_form.description.id_for_label }}">Configuration</label>{{ scl_form.description }}{{ scl_form.description.errors }}</div>
+        <button class="btn btn-dark" type="submit">Save SCL</button>
+    </form>
+    <div class="events-roster-list" aria-label="Saved SCL configurations">
+        {% for scl in scl_configurations %}
+        <article class="scl-configuration-item">
+            <div class="scl-configuration-copy"><strong>{{ scl.code }}</strong><p>{{ scl.description|linebreaksbr }}</p></div>
+            <div class="scl-item-actions">
+                <a href="{% url 'events:roster' %}?section=codes&scl={{ scl.pk }}#flight-code-scl" class="btn btn-sm btn-outline-dark" aria-label="Edit {{ scl.code }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="scl_configuration_remove">
+                    <input type="hidden" name="section" value="codes">
+                    <input type="hidden" name="scl_id" value="{{ scl.pk }}">
+                    <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Remove {{ scl.code }}"><i class="fas fa-trash-alt" aria-hidden="true"></i></button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+</section>

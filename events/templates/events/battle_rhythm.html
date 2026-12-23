@@ -1,0 +1,172 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page events-node-editor-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">Battle Rhythm Meetings</h1>
+                </div>
+                <a href="{% url 'events:home' %}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> Back to Schedule
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        {% if messages %}
+        <div class="row justify-content-center mt-3">
+            <div class="col-lg-11 col-md-12">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="events-battle-layout">
+            <section class="events-roster-panel" id="meeting-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Recurring</span>
+                        <h2>{% if editing_meeting %}Edit {{ editing_meeting.title }}{% else %}Add Recurring Meeting{% endif %}</h2>
+                    </div>
+                    {% if editing_meeting %}
+                    <a href="{% url 'events:battle-rhythm' %}" class="btn btn-sm btn-outline-dark">New Recurring</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form events-battle-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="recurring">
+                    {% if editing_meeting %}
+                    <input type="hidden" name="meeting_id" value="{{ editing_meeting.id }}">
+                    {% endif %}
+
+                    <div class="events-battle-form-grid">
+                        {% for field in recurring_form %}
+                        <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                            {% if field.name == 'is_active' %}
+                            {{ field }}
+                            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {% else %}
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% endif %}
+                            {% for error in field.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="events-battle-help">
+                        <strong>How monthly patterns work:</strong>
+                        Use Specific date for a meeting on the 15th. Use Weekday pattern for meetings like the third Thursday.
+                    </div>
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Recurring Meeting
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for meeting in recurring_meetings %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ meeting.color }};"></span>
+                        <div>
+                            <strong>{{ meeting.title }}</strong>
+                            <small>
+                                {{ meeting.recurrence_summary }} | {{ meeting.start_time|time:"Hi" }} - {{ meeting.end_time|time:"Hi" }}
+                            </small>
+                            {% if meeting.attendees %}
+                            <small>Attendees: {{ meeting.attendees|linebreaksbr }}</small>
+                            {% endif %}
+                            {% if meeting.poc %}
+                            <small>POC: {{ meeting.poc }}</small>
+                            {% endif %}
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:battle-rhythm' %}?meeting={{ meeting.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if meeting.is_active %}
+                            <form method="post" action="{% url 'events:battle-rhythm-remove' meeting.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No recurring meetings yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<datalist id="eventsMeetingPeopleOptions">
+    {% for person in meeting_people %}
+    <option value="{{ person.name }}">{{ person.label }}</option>
+    {% endfor %}
+</datalist>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const datalistId = 'eventsMeetingPeopleOptions';
+    const attendeesField = document.getElementById('id_attendees');
+    const pocField = document.getElementById('id_poc');
+
+    if (pocField) {
+        pocField.setAttribute('list', datalistId);
+    }
+
+    if (!attendeesField || attendeesField.dataset.meetingPeopleEnhanced === 'true') {
+        return;
+    }
+    attendeesField.dataset.meetingPeopleEnhanced = 'true';
+
+    const picker = document.createElement('div');
+    picker.className = 'events-meeting-person-picker';
+    picker.innerHTML = '<label class="form-label" for="eventsMeetingAttendeeSearch">Find attendee</label>' +
+        '<div><input type="text" class="form-control" id="eventsMeetingAttendeeSearch" list="' + datalistId + '" placeholder="Type a name">' +
+        '<button type="button" class="btn btn-sm btn-dark">Add</button></div>';
+    attendeesField.parentNode.insertBefore(picker, attendeesField);
+
+    const searchInput = picker.querySelector('input');
+    const addButton = picker.querySelector('button');
+
+    function addAttendee() {
+        const name = searchInput.value.trim();
+        if (!name) {
+            return;
+        }
+        const existing = attendeesField.value
+            .split(/[\r\n;]+/)
+            .map(function (value) { return value.trim().toLowerCase(); })
+            .filter(Boolean);
+        if (!existing.includes(name.toLowerCase())) {
+            attendeesField.value = attendeesField.value.trim()
+                ? attendeesField.value.trim() + '\n' + name
+                : name;
+        }
+        searchInput.value = '';
+        searchInput.focus();
+    }
+
+    addButton.addEventListener('click', addAttendee);
+    searchInput.addEventListener('keydown', function (event) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            addAttendee();
+        }
+    });
+});
+</script>
+{% endblock %}

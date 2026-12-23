@@ -1,0 +1,53 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block title %}MAG-12 Scheduling | Settings{% endblock title %}
+{% block extra_css %}<link href="{% static 'login.css' %}?v=3" rel="stylesheet">{% endblock extra_css %}
+{% block content %}
+<main class="planner-settings-page">
+    <h1 class="planner-page-title">Settings</h1>
+    {% if messages %}{% for message in messages %}<p class="planner-account-message" role="status">{{ message }}</p>{% endfor %}{% endif %}
+    {% if user.is_superuser and not site_password_configured %}<p class="planner-account-message">Set the site password below to enable registration.</p>{% endif %}
+    <div class="planner-settings-grid">
+        <section class="planner-settings-section">
+            <h2>Username</h2>
+            <form method="post" class="planner-account-form">
+                {% csrf_token %}<input type="hidden" name="form_type" value="username">
+                {% include 'accounts/fields.html' with form=username_form %}
+                <button type="submit" class="btn planner-login-submit">Save Username</button>
+            </form>
+        </section>
+        <section class="planner-settings-section">
+            <h2>Password</h2>
+            <form method="post" class="planner-account-form">
+                {% csrf_token %}<input type="hidden" name="form_type" value="password">
+                {% include 'accounts/fields.html' with form=password_form %}
+                <button type="submit" class="btn planner-login-submit">Save Password</button>
+            </form>
+        </section>
+        <section class="planner-settings-section">
+            <h2>Unit Access</h2>
+            <form method="post" class="planner-account-form">
+                {% csrf_token %}<input type="hidden" name="form_type" value="unit">
+                {% include 'accounts/fields.html' with form=unit_form %}
+                <button type="submit" class="btn planner-login-submit">Request Access</button>
+            </form>
+            <dl class="planner-access-statuses">
+                {% for access in access_requests %}<div><dt>{{ access.get_unit_display }}</dt><dd>{{ access.get_status_display }}</dd></div>{% empty %}<div><dt>All Units</dt><dd>View Only</dd></div>{% endfor %}
+            </dl>
+        </section>
+        {% if user.is_superuser %}
+        <section class="planner-settings-section">
+            <h2>Site Password</h2>
+            <form method="post" class="planner-account-form">
+                {% csrf_token %}<input type="hidden" name="form_type" value="site-password">
+                {% include 'accounts/fields.html' with form=site_form %}
+                <button type="submit" class="btn planner-login-submit">Save Site Password</button>
+            </form>
+            <p>Share this password only with authorized users.</p>
+            {% if not recovery_email_enabled %}<p>Recovery email requires SMTP configuration.</p>{% endif %}
+            <a href="{% url 'access-review' %}" class="btn planner-account-link">Access Requests</a>
+        </section>
+        {% endif %}
+    </div>
+</main>
+{% endblock content %}

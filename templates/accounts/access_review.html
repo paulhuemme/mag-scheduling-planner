@@ -1,0 +1,49 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block title %}MAG-12 Scheduling | Access Requests{% endblock title %}
+{% block extra_css %}<link href="{% static 'login.css' %}?v=4" rel="stylesheet">{% endblock extra_css %}
+{% block content %}
+<main class="planner-settings-page">
+    <h1 class="planner-page-title">Access Requests</h1>
+    {% if messages %}{% for message in messages %}<p class="planner-account-message" role="status">{{ message }}</p>{% endfor %}{% endif %}
+    <section class="planner-settings-section planner-access-section" aria-labelledby="websiteAccessHeading">
+        <h2 id="websiteAccessHeading">Website Access</h2>
+        <div class="planner-access-table-wrap">
+            <table class="planner-access-table">
+                <thead><tr><th>User</th><th>Email</th><th>Request</th><th>Status</th><th>Registered</th><th>Actions</th></tr></thead>
+                <tbody>{% for account in accounts %}
+                    <tr><td>{{ account.user.username }}</td><td>{{ account.user.email }}</td>
+                        <td>{% if account.unit %}{{ account.get_unit_display }} Admin{% else %}Viewer{% endif %}</td>
+                        <td>{{ account.get_access_status_display }}</td><td>{{ account.user.date_joined|date:'d M Y' }}</td>
+                        <td><form method="post" class="planner-access-actions">
+                            {% csrf_token %}<input type="hidden" name="account_id" value="{{ account.pk }}">
+                            <button name="action" value="approve-viewer" class="btn planner-account-link">Approve Viewer</button>
+                            {% if account.unit in active_unit_slugs %}<button name="action" value="approve-admin" class="btn planner-account-link">Approve Admin</button>{% endif %}
+                            {% if account.access_status == 'approved' %}<button name="action" value="revoke-account" class="btn planner-account-link">Revoke</button>
+                            {% elif account.access_status == 'pending' %}<button name="action" value="deny-account" class="btn planner-account-link">Deny</button>{% endif %}
+                        </form></td>
+                    </tr>
+                {% empty %}<tr><td colspan="6">No website access requests.</td></tr>{% endfor %}</tbody>
+            </table>
+        </div>
+    </section>
+    <section class="planner-settings-section planner-access-section" aria-labelledby="unitAccessHeading">
+    <h2 id="unitAccessHeading">Unit Admin Access</h2>
+    <div class="planner-access-table-wrap">
+        <table class="planner-access-table">
+            <thead><tr><th>User</th><th>Email</th><th>Unit</th><th>Status</th><th>Requested</th><th>Actions</th></tr></thead>
+            <tbody>{% for access in requests %}
+                <tr><td>{{ access.user.username }}</td><td>{{ access.user.email }}</td><td>{{ access.get_unit_display }}</td><td>{{ access.get_status_display }}</td><td>{{ access.requested_at|date:'d M Y' }}</td>
+                    <td><form method="post" class="planner-access-actions">
+                        {% csrf_token %}<input type="hidden" name="request_id" value="{{ access.pk }}">
+                        {% if access.status == 'approved' %}<button name="action" value="revoke" class="btn planner-account-link">Revoke</button>
+                        {% else %}<button name="action" value="approve" class="btn planner-account-link">Approve</button>
+                        {% if access.status == 'pending' %}<button name="action" value="deny" class="btn planner-account-link">Deny</button>{% endif %}{% endif %}
+                    </form></td>
+                </tr>
+            {% empty %}<tr><td colspan="6">No access requests.</td></tr>{% endfor %}</tbody>
+        </table>
+    </div>
+    </section>
+</main>
+{% endblock content %}

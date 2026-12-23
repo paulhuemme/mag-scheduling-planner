@@ -1,0 +1,1119 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page{% if not scheduling_unit.flies_aircraft %} support-schedule{% endif %}">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">Monthly Schedule</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{% url 'events:home' %}" class="btn btn-outline-light">
+                        <i class="fas fa-arrow-left"></i> Back to Weekly
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-fluid events-content pb-5">
+        <section class="events-month-card events-month-board">
+            <aside class="events-month-node-tray">
+                <div class="events-node-tray-heading">
+                    <span>Monthly Nodes</span>
+                    <h3>Schedule Categories</h3>
+                </div>
+
+                {% if scheduling_unit.flies_aircraft %}
+                <div class="events-month-tray-section">
+                    {% if can_manage_unit %}
+                    <a href="{% url 'events:month-flows' %}?month={{ selected_month }}&type=exercise" class="btn events-month-category-link">Exercise Calendar</a>
+                    {% else %}
+                    <span>Exercise Calendar</span>
+                    {% endif %}
+                    <div class="events-month-preset-list events-month-compact-list">
+                        {% for exercise in exercise_calendar_nodes %}
+                        <a href="{{ exercise.edit_url }}" class="events-month-preset-node events-month-compact-node events-month-calendar-exercise-link" style="border-left-color: {{ exercise.color }};">
+                            <strong>{{ exercise.title }}</strong>
+                            <small>{{ exercise.date_label }}</small>
+                        </a>
+                        {% empty %}
+                        <p class="events-month-tray-empty">No exercise calendar nodes yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="events-month-tray-section">
+                    {% if can_manage_unit %}
+                    <a href="{% url 'events:month-flows' %}?month={{ selected_month }}&type=frag" class="btn events-month-category-link">Frags</a>
+                    {% else %}
+                    <span>Frags</span>
+                    {% endif %}
+                    <div class="events-month-preset-list events-month-compact-list">
+                        {% for frag in frag_nodes %}
+                        <a href="{% url 'events:month-flows' %}?month={{ selected_month }}&type=frag&flow={{ frag.id }}" class="events-month-preset-node events-month-compact-node" style="border-left-color: {{ frag.color }};">
+                            <strong>{{ frag.title }}</strong>
+                            <small>{{ frag.flow_date|date:"j M" }} | {{ frag.start_time|time:"Hi" }}</small>
+                        </a>
+                        {% empty %}
+                        <p class="events-month-tray-empty">No frags yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="events-month-tray-section">
+                    {% if can_manage_unit %}
+                    <a href="{% url 'events:month-nodes' %}?type=flight_window" class="btn events-month-category-link">Flows</a>
+                    {% else %}
+                    <span>Flows</span>
+                    {% endif %}
+                    <div class="events-month-preset-list events-month-compact-list">
+                        {% for preset in preset_nodes %}
+                        <div
+                            class="events-month-preset-node events-month-compact-node"
+                            {% if can_manage_unit %}draggable="true"{% endif %}
+                            data-node-type="flight_window"
+                            data-preset-id="{{ preset.id }}"
+                            style="border-left-color: {{ preset.color }};">
+                            <strong>{{ preset.display_name }}</strong>
+                            <small>{{ preset.start_time|time:"Hi" }}-{{ preset.end_time|time:"Hi" }} | {{ preset.wave_plan|default:preset.duration_label }}</small>
+                        </div>
+                        {% empty %}
+                        <p class="events-month-tray-empty">No custom flow nodes yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="events-month-tray-section">
+                    {% if can_manage_unit %}
+                    <a href="{% url 'events:external-agencies' %}" class="btn events-month-category-link">External Agencies</a>
+                    {% else %}
+                    <span>External Agencies</span>
+                    {% endif %}
+                    <div class="events-month-preset-list events-month-compact-list">
+                        {% for agency in external_agencies %}
+                        <div
+                            class="events-month-preset-node events-month-compact-node events-month-external-node"
+                            {% if can_manage_unit %}draggable="true"{% endif %}
+                            data-node-type="external_agency"
+                            data-external-agency-id="{{ agency.id }}">
+                            <strong>{{ agency.name }}</strong>
+                            <small>Agency</small>
+                        </div>
+                        {% empty %}
+                        <p class="events-month-tray-empty">No external agencies yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="events-month-tray-section">
+                    {% if can_manage_unit %}
+                    <a href="{% url 'events:month-nodes' %}?type=event" class="btn events-month-category-link">Exercise Nodes</a>
+                    {% else %}
+                    <span>Exercise Nodes</span>
+                    {% endif %}
+                    <div class="events-month-preset-list events-month-compact-list">
+                        {% for preset in exercise_preset_nodes %}
+                        <div
+                            class="events-month-preset-node events-month-compact-node events-month-event-node"
+                            {% if can_manage_unit %}draggable="true"{% endif %}
+                            data-node-type="event"
+                            data-preset-id="{{ preset.id }}"
+                            style="border-left-color: {{ preset.color }};">
+                            <strong>{{ preset.title }}</strong>
+                            <small>Monthly node</small>
+                        </div>
+                        {% empty %}
+                        <p class="events-month-tray-empty">No custom exercise nodes yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+                {% for category in custom_monthly_categories %}
+                <div class="events-month-tray-section events-month-custom-section" style="border-left-color: {{ category.color }};">
+                    <div class="events-month-category-heading">
+                        {% if can_manage_unit and scheduling_unit.flies_aircraft %}
+                        <a href="{% url 'events:month-nodes' %}?type=custom&category={{ category.id }}" class="btn events-month-category-link">{{ category.name }}</a>
+                        {% else %}
+                        <span>{{ category.name }}</span>
+                        {% endif %}
+                        {% if can_manage_unit and scheduling_unit.flies_aircraft %}
+                        <form method="post" action="{% url 'events:month-category-delete' category.id %}" class="events-month-category-delete-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="month" value="{{ selected_month }}">
+                            <button type="submit" class="events-month-category-delete" title="Delete {{ category.name }}" aria-label="Delete {{ category.name }}">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    <div class="events-month-preset-list events-month-compact-list">
+                        {% for preset in category.active_presets %}
+                        <div
+                            class="events-month-preset-node events-month-compact-node events-month-custom-node"
+                            {% if can_manage_unit %}draggable="true"{% endif %}
+                            data-node-type="custom"
+                            data-preset-id="{{ preset.id }}"
+                            data-category-id="{{ category.id }}"
+                            style="border-left-color: {{ preset.color }};">
+                            <strong>{% if scheduling_unit.flies_aircraft %}{{ preset.title }}{% else %}Notes{% endif %}</strong>
+                            {% if scheduling_unit.flies_aircraft %}<small>{{ preset.duration_label }}</small>{% endif %}
+                        </div>
+                        {% empty %}
+                        <p class="events-month-tray-empty">No {{ category.name|lower }} nodes yet.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endfor %}
+            </aside>
+
+            <div class="events-month-calendar-panel">
+                <div class="events-month-toolbar">
+                    <a href="{% url 'events:month' %}?month={{ previous_month }}" class="btn btn-sm btn-outline-dark">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    <h2>{{ month_label }}</h2>
+                    <a href="{% url 'events:month' %}?month={{ next_month }}" class="btn btn-sm btn-outline-dark">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+
+                <div class="events-month-weekdays">
+                    <span>Mon</span>
+                    <span>Tue</span>
+                    <span>Wed</span>
+                    <span>Thu</span>
+                    <span>Fri</span>
+                    <span>Sat</span>
+                    <span>Sun</span>
+                </div>
+
+                <div class="events-month-grid" id="eventsMonthGrid">
+                    {% for week in calendar_weeks %}
+                    {% for day in week %}
+                    <article
+                        class="events-month-day {% if not day.is_current_month %}events-month-muted{% endif %} {% if day.is_today %}events-month-today{% endif %} {% if day.exercise_markers %}events-month-day-has-exercise{% endif %}"
+                        data-flow-date="{{ day.date|date:'Y-m-d' }}"
+                        data-current-month="{% if day.is_current_month %}true{% else %}false{% endif %}">
+                        <div class="events-month-day-top">
+                            <a href="{{ day.url }}" class="events-month-day-number {% if day.exercise_markers %}events-month-day-number-exercise{% endif %}" style="color: #050505 !important;" title="Open weekly schedule for {{ day.date|date:'d M Y' }}" aria-label="Open weekly schedule for {{ day.date|date:'d M Y' }}">
+                                <span class="events-month-day-number-text" style="color: #050505 !important;">{{ day.day_number }}</span>
+                            </a>
+                            {% if day.exercise_markers %}
+                            <div class="events-month-day-exercises">
+                                {% for exercise in day.exercise_markers %}
+                                <a href="{{ exercise.edit_url }}" class="events-month-day-exercise-title" style="border-left-color: {{ exercise.color }};" title="{{ exercise.title }}">
+                                    {{ exercise.title }}
+                                </a>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% if scheduling_unit.flies_aircraft %}
+                        <div class="events-month-day-aircraft{% if day.aircraft_availability.shortage %} events-month-day-aircraft-shortage{% endif %}"{% if day.aircraft_availability.shortage %} title="{{ day.aircraft_availability.required }} aircraft needed; {{ day.aircraft_availability.flyable }} available"{% endif %}>
+                            <span>FMC <b data-aircraft-count="fmc">{{ day.aircraft_availability.fmc }}</b></span>
+                            <span>PMC <b data-aircraft-count="pmc">{{ day.aircraft_availability.pmc }}</b></span>
+                            <span>Down <b data-aircraft-count="down">{{ day.aircraft_availability.down }}</b></span>
+                        </div>
+                        {% endif %}
+                        <div class="events-month-flow-list">
+                            {% for flow in day.flows %}
+                            {% if can_manage_unit %}
+                            <div
+                                class="events-month-flow-pill events-month-node-{{ flow.node_type }}"
+                                draggable="true"
+                                style="border-left-color: {{ flow.color }};"
+                                data-source="{{ flow.source }}"
+                                data-node-id="{{ flow.id }}"
+                                data-node-type="{{ flow.node_type }}"
+                                data-category-id="{{ flow.category_id|default:'' }}"
+                                data-category-name="{{ flow.category_name|default:'' }}"
+                                data-title="{{ flow.title }}"
+                                data-display-label="{{ flow.display_label|default:flow.title }}"
+                                data-flow-date="{{ flow.flow_date }}"
+                                data-start-time="{{ flow.start_value|default:flow.start_label }}"
+                                data-end-time="{{ flow.end_value|default:flow.end_label }}"
+                                data-duration-minutes="{{ flow.duration_minutes }}"
+                                data-duration-label="{{ flow.duration_label }}"
+                                data-wave-plan="{{ flow.wave_plan }}"
+                                data-poc-name="{{ flow.poc_name|default:'' }}"
+                                data-poc-phone="{{ flow.poc_phone|default:'' }}"
+                                data-poc-email="{{ flow.poc_email|default:'' }}"
+                                data-notes="{{ flow.notes }}"
+                                data-color="{{ flow.color }}"
+                                data-is-recurring="{% if flow.is_recurring %}true{% else %}false{% endif %}"
+                                data-recurrence-start-date="{{ flow.recurrence_start_date }}"
+                                data-recurrence-end-date="{{ flow.recurrence_end_date }}"
+                                data-external-status-id="{{ flow.external_status_id|default:'' }}"
+                                data-external-poc-name="{{ flow.external_poc_name|default:'' }}"
+                                data-external-poc-number="{{ flow.external_poc_number|default:'' }}"
+                                data-external-poc-email="{{ flow.external_poc_email|default:'' }}"
+                                data-edit-url="{{ flow.edit_url }}"
+                                data-delete-url="{{ flow.delete_url }}">
+                                <a href="{{ flow.edit_url }}" class="events-month-flow-main">
+                                    {{ flow.display_label|default:flow.title }}
+                                </a>
+                                {% if flow.delete_url %}
+                                <button type="button" class="events-month-flow-delete" data-delete-url="{{ flow.delete_url }}" aria-label="Delete monthly node">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                {% endif %}
+                            </div>
+                            {% else %}
+                            <span class="events-month-flow-pill events-month-node-{{ flow.node_type }}" style="border-left-color: {{ flow.color }};">
+                                {{ flow.display_label|default:flow.title }}
+                            </span>
+                            {% endif %}
+                            {% empty %}
+                            <span class="events-month-empty-day">{% if can_manage_unit %}Drop node here{% else %}No nodes planned{% endif %}</span>
+                            {% endfor %}
+                        </div>
+                    </article>
+                    {% endfor %}
+                    {% endfor %}
+                </div>
+            </div>
+            <aside class="pilot-node-detail-panel events-month-detail-panel" id="eventsMonthNodeDetailPanel" aria-live="polite">
+                <span>Selected Node</span>
+                <h3></h3>
+                <p></p>
+                <dl>
+                    <div>
+                        <dt>Time</dt>
+                        <dd id="eventsMonthNodeTime">--</dd>
+                    </div>
+                </dl>
+                <div class="pilot-node-detail-controls" id="eventsMonthNodeControls"></div>
+            </aside>
+        </section>
+    </div>
+</div>
+
+{% if can_manage_unit %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const dropUrl = "{% url 'events:month-drop-node' %}";
+    const updateUrl = "{% url 'events:month-update-node' %}";
+    const dayAvailabilityUrl = "{% url 'events:month-day-availability' %}";
+    const externalStatusUrl = "{% url 'events:schedule-external-status' %}";
+    const externalPocUrl = "{% url 'events:schedule-external-poc' %}";
+    const csrfToken = "{{ csrf_token }}";
+    const detailPanel = document.getElementById('eventsMonthNodeDetailPanel');
+    const detailTitle = detailPanel ? detailPanel.querySelector('h3') : null;
+    const detailDescription = detailPanel ? detailPanel.querySelector('p') : null;
+    const detailTime = document.getElementById('eventsMonthNodeTime');
+    const detailTimeRow = detailTime ? detailTime.closest('div') : null;
+    const detailControls = document.getElementById('eventsMonthNodeControls');
+    const externalStatuses = [
+        {% for status in external_statuses %}
+        { id: "{{ status.id }}", label: "{{ status.label|escapejs }}", color: "{{ status.color|escapejs }}" },
+        {% endfor %}
+    ];
+    let draggedNode = null;
+
+    document.querySelectorAll('.events-month-preset-node').forEach(function (node) {
+        node.addEventListener('dragstart', function (event) {
+            draggedNode = {
+                isExisting: false,
+                nodeType: node.dataset.nodeType || 'flight_window',
+                presetId: node.dataset.presetId || '',
+                categoryId: node.dataset.categoryId || '',
+                externalAgencyId: node.dataset.externalAgencyId || '',
+            };
+            event.dataTransfer.effectAllowed = 'copy';
+            event.dataTransfer.setData('text/plain', draggedNode.presetId || draggedNode.externalAgencyId || draggedNode.nodeType);
+            node.classList.add('events-month-node-dragging');
+        });
+        node.addEventListener('dragend', function () {
+            draggedNode = null;
+            node.classList.remove('events-month-node-dragging');
+            document.querySelectorAll('.events-month-day-ready').forEach(function (day) {
+                day.classList.remove('events-month-day-ready');
+            });
+        });
+    });
+
+    document.querySelectorAll('.events-month-flow-delete').forEach(function (button) {
+        attachDeleteButton(button);
+    });
+    document.querySelectorAll('.events-month-flow-pill').forEach(function (node) {
+        paintMonthNode(node);
+        attachMonthNode(node);
+    });
+
+    document.querySelectorAll('.events-month-day').forEach(function (day) {
+        day.addEventListener('dragover', function (event) {
+            if (!draggedNode || day.dataset.currentMonth !== 'true') {
+                return;
+            }
+            event.preventDefault();
+            day.classList.add('events-month-day-ready');
+        });
+        day.addEventListener('dragleave', function () {
+            day.classList.remove('events-month-day-ready');
+        });
+        day.addEventListener('drop', async function (event) {
+            if (!draggedNode || day.dataset.currentMonth !== 'true') {
+                return;
+            }
+            event.preventDefault();
+            day.classList.remove('events-month-day-ready');
+
+            if (draggedNode.isExisting) {
+                await moveExistingMonthNode(day, draggedNode);
+                return;
+            }
+
+            const body = new URLSearchParams();
+            body.set('node_type', draggedNode.nodeType);
+            body.set('preset_id', draggedNode.presetId);
+            body.set('category_id', draggedNode.categoryId);
+            body.set('external_agency_id', draggedNode.externalAgencyId);
+            body.set('flow_date', day.dataset.flowDate || '');
+
+            const response = await fetch(dropUrl, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: body.toString(),
+            });
+            const data = await response.json();
+            if (!response.ok) {
+                alert(data.error || 'Monthly node could not be placed.');
+                return;
+            }
+            addFlowToDay(day, data.flow);
+        });
+    });
+
+    async function moveExistingMonthNode(day, dragged) {
+        const targetDate = day.dataset.flowDate || '';
+        if (!targetDate || !dragged.nodeId) {
+            return;
+        }
+        if (dragged.element && dragged.element.dataset.flowDate === targetDate) {
+            return;
+        }
+
+        const body = new URLSearchParams();
+        body.set('source', dragged.source || 'monthly');
+        body.set('flow_id', dragged.nodeId);
+        body.set('flow_date', targetDate);
+        body.set('move_only', '1');
+
+        const response = await fetch(updateUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: body.toString(),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            alert(data.error || 'Monthly node could not be moved.');
+            return;
+        }
+
+        const oldList = dragged.element ? dragged.element.closest('.events-month-flow-list') : null;
+        const oldDay = dragged.element ? dragged.element.closest('.events-month-day') : null;
+        if (dragged.element) {
+            dragged.element.remove();
+        }
+        addEmptyMessageIfNeeded(oldList);
+        refreshDayAvailability(oldDay);
+        addFlowToDay(day, data.flow);
+    }
+
+    function addFlowToDay(day, flow) {
+        const list = day.querySelector('.events-month-flow-list');
+        if (!list) {
+            return;
+        }
+        list.querySelectorAll('.events-month-empty-day').forEach(function (empty) {
+            empty.remove();
+        });
+        const node = document.createElement('div');
+        node.className = 'events-month-flow-pill events-month-node-' + (flow.node_type || 'flight_window');
+        node.style.borderLeftColor = flow.color || '#d9d9d9';
+        setMonthNodeDataset(node, flow);
+        paintMonthNode(node);
+        node.innerHTML = (
+            '<a href="' + escapeHtml(flow.edit_url) + '" class="events-month-flow-main">' +
+            escapeHtml(flow.display_label || flow.title) +
+            '</a>' +
+            (flow.delete_url ? '<button type="button" class="events-month-flow-delete" data-delete-url="' + escapeHtml(flow.delete_url) + '" aria-label="Delete monthly node">' +
+            '<i class="fas fa-times"></i>' +
+            '</button>' : '')
+        );
+        list.appendChild(node);
+        attachMonthNode(node);
+        refreshDayAvailability(day);
+        const deleteButton = node.querySelector('.events-month-flow-delete');
+        if (deleteButton) {
+            attachDeleteButton(deleteButton);
+        }
+    }
+
+    function addEmptyMessageIfNeeded(list) {
+        if (!list || list.querySelector('.events-month-flow-pill')) {
+            return;
+        }
+        if (!list.querySelector('.events-month-empty-day')) {
+            const empty = document.createElement('span');
+            empty.className = 'events-month-empty-day';
+            empty.textContent = 'Drop node here';
+            list.appendChild(empty);
+        }
+    }
+
+    function setMonthNodeDataset(node, flow) {
+        node.dataset.source = flow.source || 'monthly';
+        node.dataset.nodeId = flow.id || '';
+        node.dataset.nodeType = flow.node_type || '';
+        node.dataset.categoryId = flow.category_id || '';
+        node.dataset.categoryName = flow.category_name || '';
+        node.dataset.title = flow.title || '';
+        node.dataset.displayLabel = flow.display_label || flow.title || '';
+        node.dataset.flowDate = flow.flow_date || '';
+        node.dataset.startTime = flow.start_value || toInputTime(flow.start_label || '');
+        node.dataset.endTime = flow.end_value || toInputTime(flow.end_label || '');
+        node.dataset.durationMinutes = flow.duration_minutes || '';
+        node.dataset.durationLabel = flow.duration_label || '';
+        node.dataset.wavePlan = flow.wave_plan || '';
+        node.dataset.pocName = flow.poc_name || '';
+        node.dataset.pocPhone = flow.poc_phone || '';
+        node.dataset.pocEmail = flow.poc_email || '';
+        node.dataset.notes = flow.notes || '';
+        node.dataset.color = flow.color || '#d9d9d9';
+        node.dataset.isRecurring = flow.is_recurring ? 'true' : 'false';
+        node.dataset.recurrenceStartDate = flow.recurrence_start_date || '';
+        node.dataset.recurrenceEndDate = flow.recurrence_end_date || '';
+        node.dataset.externalStatusId = flow.external_status_id || '';
+        node.dataset.externalPocName = flow.external_poc_name || '';
+        node.dataset.externalPocNumber = flow.external_poc_number || '';
+        node.dataset.externalPocEmail = flow.external_poc_email || '';
+        node.dataset.editUrl = flow.edit_url || '';
+        node.dataset.deleteUrl = flow.delete_url || '';
+    }
+
+    function attachMonthNode(node) {
+        node.setAttribute('draggable', 'true');
+        node.addEventListener('dragstart', function (event) {
+            if (event.target.closest('.events-month-flow-delete')) {
+                event.preventDefault();
+                return;
+            }
+            draggedNode = {
+                isExisting: true,
+                source: node.dataset.source || 'monthly',
+                nodeId: node.dataset.nodeId || '',
+                nodeType: node.dataset.nodeType || '',
+                element: node,
+            };
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', draggedNode.nodeId || draggedNode.nodeType);
+            node.classList.add('events-month-node-dragging');
+        });
+        node.addEventListener('dragend', function () {
+            node.classList.remove('events-month-node-dragging');
+            draggedNode = null;
+            document.querySelectorAll('.events-month-day-ready').forEach(function (day) {
+                day.classList.remove('events-month-day-ready');
+            });
+        });
+        node.addEventListener('click', function (event) {
+            if (event.target.closest('.events-month-flow-delete')) {
+                return;
+            }
+            event.preventDefault();
+            document.querySelectorAll('.events-month-flow-pill-selected').forEach(function (selected) {
+                selected.classList.remove('events-month-flow-pill-selected');
+            });
+            node.classList.add('events-month-flow-pill-selected');
+            updateMonthDetailPanel(node);
+        });
+    }
+
+    function updateMonthDetailPanel(node) {
+        if (!detailPanel || !detailControls) {
+            return;
+        }
+        detailPanel.classList.add('pilot-node-detail-panel-active');
+        const isMonthly = node.dataset.source === 'monthly';
+        const nodeType = node.dataset.nodeType || '';
+        if (detailTitle) {
+            {% if scheduling_unit.flies_aircraft %}
+            detailTitle.textContent = node.dataset.displayLabel || node.dataset.title || 'Monthly Node';
+            {% else %}
+            detailTitle.textContent = node.dataset.categoryName || node.dataset.title || 'Notes';
+            {% endif %}
+        }
+        if (detailDescription) {
+            detailDescription.textContent = isMonthly ? 'Edit this monthly node.' : 'This agency was placed on the weekly schedule.';
+        }
+        if (detailTime) {
+            detailTime.textContent = nodeType === 'frag'
+                ? formatMilitaryTime(node.dataset.startTime)
+                : nodeType === 'custom'
+                ? (node.dataset.durationLabel || '--')
+                : (nodeType === 'event' ? 'Exercise' : formatMilitaryTimeRange(node.dataset.startTime, node.dataset.endTime));
+        }
+        if (detailTimeRow) {
+            detailTimeRow.hidden = nodeType === 'custom' || nodeType === 'event';
+        }
+        if (node.dataset.source === 'weekly' && nodeType === 'external_agency') {
+            detailPanel.dataset.selectedNodeId = node.dataset.nodeId || '';
+            if (detailDescription) {
+                detailDescription.textContent = 'Notes: ' + (node.dataset.notes || 'No notes entered.');
+            }
+            detailControls.innerHTML = (
+                '<div class="pilot-detail-external-time-options">' +
+                buildMilitaryTimeSelectHtml('pilot-detail-external-start-time', 'Start', node.dataset.startTime || '') +
+                buildMilitaryTimeSelectHtml('pilot-detail-external-end-time', 'End', node.dataset.endTime || '') +
+                '</div>' +
+                '<div class="pilot-detail-external-status-options">' +
+                '<label>Agency Status' + buildExternalStatusSelect(node.dataset.externalStatusId || '') + '</label>' +
+                '</div>' +
+                '<div class="pilot-detail-external-info-fields">' +
+                '<label>POC Name<input type="text" class="form-control pilot-detail-external-poc-name" value="' + escapeHtml(node.dataset.externalPocName || '') + '"></label>' +
+                '<label>POC Number<input type="text" class="form-control pilot-detail-external-poc-number" value="' + escapeHtml(node.dataset.externalPocNumber || '') + '"></label>' +
+                '<label>POC Email<input type="email" class="form-control pilot-detail-external-poc-email" value="' + escapeHtml(node.dataset.externalPocEmail || '') + '"></label>' +
+                '<label class="pilot-detail-external-notes-label">Notes<textarea class="form-control pilot-detail-external-notes" rows="4">' + escapeHtml(node.dataset.notes || '') + '</textarea></label>' +
+                '</div>'
+            );
+            const statusSelect = detailControls.querySelector('.pilot-detail-external-status-select');
+            if (statusSelect) {
+                statusSelect.addEventListener('change', function () {
+                    saveExternalAgencyStatus(node);
+                });
+            }
+            bindExternalAgencyTimeAutosave(node);
+            bindExternalAgencyAutosave(node);
+            return;
+        }
+        detailPanel.dataset.selectedNodeId = node.dataset.nodeId || '';
+        if (!isMonthly) {
+            detailControls.innerHTML = '<a class="btn btn-sm btn-dark" href="' + escapeHtml(node.dataset.editUrl || '#') + '"><i class="fas fa-arrow-right"></i> Open Weekly</a>';
+            return;
+        }
+        if (nodeType === 'frag') {
+            detailControls.innerHTML = (
+                '<label>Title<input type="text" class="form-control" data-month-field="title" value="' + escapeHtml(node.dataset.title || '') + '"></label>' +
+                buildMilitaryTimeSelectHtml('', 'Time', node.dataset.startTime || '', 'start_time') +
+                '<label>POC<input type="text" class="form-control" data-month-field="poc_name" value="' + escapeHtml(node.dataset.pocName || '') + '"></label>' +
+                '<label>Phone<input type="tel" class="form-control" data-month-field="poc_phone" value="' + escapeHtml(node.dataset.pocPhone || '') + '"></label>' +
+                '<label>Email<input type="email" class="form-control" data-month-field="poc_email" value="' + escapeHtml(node.dataset.pocEmail || '') + '"></label>' +
+                '<button type="button" class="btn btn-sm btn-dark" id="eventsMonthNodeSave"><i class="fas fa-save"></i> Save Node</button>'
+            );
+            document.getElementById('eventsMonthNodeSave').addEventListener('click', function () {
+                saveMonthNode(node);
+            });
+            return;
+        }
+        if (nodeType === 'custom') {
+            {% if not scheduling_unit.flies_aircraft %}
+            if (detailDescription) {
+                detailDescription.textContent = '';
+            }
+            detailControls.innerHTML = (
+                '<label>Notes<textarea class="form-control" data-month-field="notes" rows="5">' + escapeHtml(node.dataset.notes || '') + '</textarea></label>' +
+                '<button type="button" class="btn btn-sm btn-dark" id="eventsMonthNodeSave"><i class="fas fa-save"></i> Save</button>'
+            );
+            document.getElementById('eventsMonthNodeSave').addEventListener('click', function () {
+                saveMonthNode(node);
+            });
+            return;
+            {% endif %}
+            const durationParts = getDurationParts(node.dataset.durationMinutes || 60);
+            detailControls.innerHTML = (
+                '<label>Title<input type="text" class="form-control" data-month-field="title" value="' + escapeHtml(node.dataset.title || '') + '"></label>' +
+                buildDurationSelect('duration_hours', 'Length Hours', durationParts.hours, buildNumberRange(0, 12), false) +
+                buildDurationSelect('duration_minutes', 'Length Minutes', durationParts.minutes, [0, 15, 30, 45], true) +
+                '<label>Notes<textarea class="form-control" data-month-field="notes" rows="3">' + escapeHtml(node.dataset.notes || '') + '</textarea></label>' +
+                '<label>Color<input type="color" class="form-control form-control-color" data-month-field="color" value="' + escapeHtml(node.dataset.color || '#d9d9d9') + '"></label>' +
+                '<button type="button" class="btn btn-sm btn-dark" id="eventsMonthNodeSave"><i class="fas fa-save"></i> Save Node</button>'
+            );
+            const customSaveButton = document.getElementById('eventsMonthNodeSave');
+            if (customSaveButton) {
+                customSaveButton.addEventListener('click', function () {
+                    saveMonthNode(node);
+                });
+            }
+            return;
+        }
+        const recurrenceFields = nodeType === 'event'
+            ? '<label class="events-month-recurring-check"><span><input type="checkbox" data-month-field="is_recurring" value="1"' + (node.dataset.isRecurring === 'true' ? ' checked' : '') + '> Recurring Exercise</span></label>' +
+                '<label>Recurring Start Date<input type="date" class="form-control" data-month-field="recurrence_start_date" value="' + escapeHtml(node.dataset.recurrenceStartDate || node.dataset.flowDate || '') + '"></label>' +
+                '<label>Recurring End Date<input type="date" class="form-control" data-month-field="recurrence_end_date" value="' + escapeHtml(node.dataset.recurrenceEndDate || node.dataset.flowDate || '') + '"></label>'
+            : '';
+        if (nodeType === 'event') {
+            detailControls.innerHTML = (
+                '<label>Exercise<input type="text" class="form-control" data-month-field="title" value="' + escapeHtml(node.dataset.title || '') + '"></label>' +
+                recurrenceFields +
+                '<label>Notes<textarea class="form-control" data-month-field="notes" rows="3">' + escapeHtml(node.dataset.notes || '') + '</textarea></label>' +
+                '<label>Color<input type="color" class="form-control form-control-color" data-month-field="color" value="' + escapeHtml(node.dataset.color || '#d9d9d9') + '"></label>' +
+                '<button type="button" class="btn btn-sm btn-dark" id="eventsMonthNodeSave"><i class="fas fa-save"></i> Save Node</button>'
+            );
+            const eventSaveButton = document.getElementById('eventsMonthNodeSave');
+            if (eventSaveButton) {
+                eventSaveButton.addEventListener('click', function () {
+                    saveMonthNode(node);
+                });
+            }
+            return;
+        }
+        detailControls.innerHTML = (
+            '<label>Title<input type="text" class="form-control" data-month-field="title" value="' + escapeHtml(node.dataset.title || '') + '"></label>' +
+            buildMilitaryTimeSelectHtml('', 'Start Time', node.dataset.startTime || '', 'start_time') +
+            buildMilitaryTimeSelectHtml('', 'End Time', node.dataset.endTime || '', 'end_time') +
+            recurrenceFields +
+            '<label>Notes<textarea class="form-control" data-month-field="notes" rows="3">' + escapeHtml(node.dataset.notes || '') + '</textarea></label>' +
+            '<label>Color<input type="color" class="form-control form-control-color" data-month-field="color" value="' + escapeHtml(node.dataset.color || '#d9d9d9') + '"></label>' +
+            '<button type="button" class="btn btn-sm btn-dark" id="eventsMonthNodeSave"><i class="fas fa-save"></i> Save Node</button>'
+        );
+        const saveButton = document.getElementById('eventsMonthNodeSave');
+        if (saveButton) {
+            saveButton.addEventListener('click', function () {
+                saveMonthNode(node);
+            });
+        }
+    }
+
+    async function saveMonthNode(node) {
+        const body = new URLSearchParams();
+        body.set('flow_id', node.dataset.nodeId || '');
+        detailControls.querySelectorAll('[data-month-field]').forEach(function (input) {
+            if (input.type === 'checkbox') {
+                body.set(input.dataset.monthField, input.checked ? '1' : '');
+            } else {
+                body.set(input.dataset.monthField, input.value || '');
+            }
+        });
+        const response = await fetch(updateUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: body.toString(),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            alert(data.error || 'Monthly node could not be saved.');
+            return;
+        }
+        setMonthNodeDataset(node, data.flow);
+        node.style.borderLeftColor = data.flow.color || '#d9d9d9';
+        paintMonthNode(node);
+        const label = node.querySelector('.events-month-flow-main');
+        if (label) {
+            label.textContent = data.flow.display_label || data.flow.title;
+            label.href = data.flow.edit_url || '#';
+        }
+        if (data.flows) {
+            data.flows.forEach(function (flow) {
+                upsertMonthFlow(flow);
+            });
+        }
+        refreshDayAvailability(node.closest('.events-month-day'));
+        updateMonthDetailPanel(node);
+    }
+
+    function getDurationParts(rawMinutes) {
+        const totalMinutes = Math.max(15, parseInt(rawMinutes, 10) || 60);
+        return {
+            hours: Math.floor(totalMinutes / 60),
+            minutes: totalMinutes % 60,
+        };
+    }
+
+    function buildNumberRange(start, end) {
+        const values = [];
+        for (let value = start; value <= end; value += 1) {
+            values.push(value);
+        }
+        return values;
+    }
+
+    function buildDurationSelect(fieldName, label, selectedValue, values, padValues) {
+        const selected = String(selectedValue);
+        return '<label>' + label + '<select class="form-select" data-month-field="' + fieldName + '">' +
+            values.map(function (value) {
+                const valueText = String(value);
+                const labelText = padValues && value < 10 ? '0' + valueText : valueText;
+                return '<option value="' + valueText + '"' + (selected === valueText ? ' selected' : '') + '>' + labelText + '</option>';
+            }).join('') +
+            '</select></label>';
+    }
+
+    function buildMilitaryTimeSelectHtml(className, label, selectedValue, monthField) {
+        const selected = toInputTime(selectedValue);
+        const classes = ('form-select ' + (className || '')).trim();
+        const fieldAttribute = monthField ? ' data-month-field="' + monthField + '"' : '';
+        let options = '';
+        for (let minutes = 0; minutes < 24 * 60; minutes += 15) {
+            const hoursText = String(Math.floor(minutes / 60)).padStart(2, '0');
+            const minutesText = String(minutes % 60).padStart(2, '0');
+            const value = hoursText + ':' + minutesText;
+            const display = hoursText + minutesText;
+            options += '<option value="' + value + '"' + (selected === value ? ' selected' : '') + '>' + display + '</option>';
+        }
+        return '<label>' + label + '<select class="' + classes + '" aria-label="' + label + '"' + fieldAttribute + '>' + options + '</select></label>';
+    }
+
+    function upsertMonthFlow(flow) {
+        const day = Array.from(document.querySelectorAll('.events-month-day')).find(function (item) {
+            return item.dataset.flowDate === String(flow.flow_date || '');
+        });
+        if (!day) {
+            return;
+        }
+        let node = Array.from(day.querySelectorAll('.events-month-flow-pill[data-source="monthly"]')).find(function (item) {
+            return item.dataset.nodeId === String(flow.id || '');
+        });
+        if (!node) {
+            addFlowToDay(day, flow);
+            return;
+        }
+        setMonthNodeDataset(node, flow);
+        node.style.borderLeftColor = flow.color || '#d9d9d9';
+        paintMonthNode(node);
+        const label = node.querySelector('.events-month-flow-main');
+        if (label) {
+            label.textContent = flow.display_label || flow.title;
+            label.href = flow.edit_url || '#';
+        }
+        refreshDayAvailability(day);
+    }
+
+    function buildExternalStatusSelect(selectedId) {
+        return '<select class="pilot-detail-external-status-select" aria-label="Agency status">' +
+            externalStatuses.map(function (status) {
+                return '<option value="' + escapeHtml(status.id) + '"' + (String(selectedId) === String(status.id) ? ' selected' : '') + '>' +
+                    escapeHtml(status.label) +
+                    '</option>';
+            }).join('') +
+            '</select>';
+    }
+
+    async function saveExternalAgencyStatus(node) {
+        const select = detailControls.querySelector('.pilot-detail-external-status-select');
+        if (!select) {
+            return;
+        }
+        const body = new URLSearchParams();
+        body.set('assignment_id', node.dataset.nodeId || '');
+        body.set('status_id', select.value || '');
+        const response = await fetch(externalStatusUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: body.toString(),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            alert(data.error || 'Agency status could not be saved.');
+            return;
+        }
+        if (data.item) {
+            node.dataset.externalStatusId = data.item.external_status_id || '';
+            node.dataset.color = data.item.color || '#6c757d';
+            paintMonthNode(node);
+        }
+    }
+
+    function updateMonthExternalAgencyTimeDataset(node) {
+        node.dataset.startTime = (detailControls.querySelector('.pilot-detail-external-start-time') || {}).value || '';
+        node.dataset.endTime = (detailControls.querySelector('.pilot-detail-external-end-time') || {}).value || '';
+        if (detailTime && detailPanel.dataset.selectedNodeId === String(node.dataset.nodeId || '')) {
+            detailTime.textContent = formatMilitaryTimeRange(node.dataset.startTime, node.dataset.endTime);
+        }
+    }
+
+    function bindExternalAgencyTimeAutosave(node) {
+        const inputs = detailControls.querySelectorAll('.pilot-detail-external-start-time, .pilot-detail-external-end-time');
+        if (!inputs.length) {
+            return;
+        }
+        let saveTimer = null;
+        let saveInFlight = false;
+        let needsSave = false;
+
+        async function submit() {
+            window.clearTimeout(saveTimer);
+            if (detailPanel.dataset.selectedNodeId !== String(node.dataset.nodeId || '')) {
+                return;
+            }
+            if (saveInFlight) {
+                needsSave = true;
+                return;
+            }
+            saveInFlight = true;
+            await saveExternalAgencyTime(node);
+            saveInFlight = false;
+            if (needsSave) {
+                needsSave = false;
+                submit();
+            }
+        }
+
+        function queueSave() {
+            window.clearTimeout(saveTimer);
+            saveTimer = window.setTimeout(submit, 450);
+        }
+
+        inputs.forEach(function (input) {
+            input.addEventListener('input', function () {
+                updateMonthExternalAgencyTimeDataset(node);
+                queueSave();
+            });
+            input.addEventListener('change', submit);
+            input.addEventListener('blur', submit);
+        });
+    }
+
+    async function saveExternalAgencyTime(node) {
+        const body = new URLSearchParams();
+        body.set('source', 'weekly');
+        body.set('flow_id', node.dataset.nodeId || '');
+        body.set('start_time', (detailControls.querySelector('.pilot-detail-external-start-time') || {}).value || '');
+        body.set('end_time', (detailControls.querySelector('.pilot-detail-external-end-time') || {}).value || '');
+        const response = await fetch(updateUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: body.toString(),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            alert(data.error || 'Agency time could not be saved.');
+            return;
+        }
+        if (data.flow) {
+            setMonthNodeDataset(node, data.flow);
+            node.style.borderLeftColor = data.flow.color || '#6c757d';
+            paintMonthNode(node);
+            if (detailTime && detailPanel.dataset.selectedNodeId === String(node.dataset.nodeId || '')) {
+                detailTime.textContent = formatMilitaryTimeRange(node.dataset.startTime, node.dataset.endTime);
+            }
+        }
+    }
+
+    function updateMonthExternalAgencyDataset(node) {
+        node.dataset.externalPocName = (detailControls.querySelector('.pilot-detail-external-poc-name') || {}).value || '';
+        node.dataset.externalPocNumber = (detailControls.querySelector('.pilot-detail-external-poc-number') || {}).value || '';
+        node.dataset.externalPocEmail = (detailControls.querySelector('.pilot-detail-external-poc-email') || {}).value || '';
+        node.dataset.notes = (detailControls.querySelector('.pilot-detail-external-notes') || {}).value || '';
+        if (detailDescription && detailPanel.dataset.selectedNodeId === String(node.dataset.nodeId || '')) {
+            detailDescription.textContent = 'Notes: ' + (node.dataset.notes || 'No notes entered.');
+        }
+    }
+
+    function applyMonthExternalAgencyResponse(node, item) {
+        if (!node || !item) {
+            return;
+        }
+        node.dataset.externalPocName = item.external_poc_name || '';
+        node.dataset.externalPocNumber = item.external_poc_number || '';
+        node.dataset.externalPocEmail = item.external_poc_email || '';
+        node.dataset.notes = item.notes || '';
+        if (detailDescription && detailPanel.dataset.selectedNodeId === String(node.dataset.nodeId || '')) {
+            detailDescription.textContent = 'Notes: ' + (node.dataset.notes || 'No notes entered.');
+        }
+    }
+
+    function bindExternalAgencyAutosave(node) {
+        const inputs = detailControls.querySelectorAll(
+            '.pilot-detail-external-poc-name, .pilot-detail-external-poc-number, .pilot-detail-external-poc-email, .pilot-detail-external-notes'
+        );
+        if (!inputs.length) {
+            return;
+        }
+        let saveTimer = null;
+        let saveInFlight = false;
+        let needsSave = false;
+
+        async function submit() {
+            window.clearTimeout(saveTimer);
+            if (detailPanel.dataset.selectedNodeId !== String(node.dataset.nodeId || '')) {
+                return;
+            }
+            if (saveInFlight) {
+                needsSave = true;
+                return;
+            }
+            saveInFlight = true;
+            await saveExternalAgencyPoc(node);
+            saveInFlight = false;
+            if (needsSave) {
+                needsSave = false;
+                submit();
+            }
+        }
+
+        function queueSave() {
+            window.clearTimeout(saveTimer);
+            saveTimer = window.setTimeout(submit, 650);
+        }
+
+        inputs.forEach(function (input) {
+            input.addEventListener('input', function () {
+                updateMonthExternalAgencyDataset(node);
+                queueSave();
+            });
+            input.addEventListener('change', submit);
+            input.addEventListener('blur', submit);
+        });
+    }
+
+    async function saveExternalAgencyPoc(node) {
+        const body = new URLSearchParams();
+        body.set('assignment_id', node.dataset.nodeId || '');
+        body.set('poc_name', (detailControls.querySelector('.pilot-detail-external-poc-name') || {}).value || '');
+        body.set('poc_number', (detailControls.querySelector('.pilot-detail-external-poc-number') || {}).value || '');
+        body.set('poc_email', (detailControls.querySelector('.pilot-detail-external-poc-email') || {}).value || '');
+        body.set('notes', (detailControls.querySelector('.pilot-detail-external-notes') || {}).value || '');
+        const response = await fetch(externalPocUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded',
+            },
+            body: body.toString(),
+        });
+        const data = await response.json();
+        if (!response.ok) {
+            alert(data.error || 'Agency POC could not be saved.');
+            return;
+        }
+        if (data.item) {
+            applyMonthExternalAgencyResponse(node, data.item);
+        }
+    }
+
+    function paintMonthNode(node) {
+        if (!node || node.dataset.nodeType !== 'external_agency') {
+            return;
+        }
+        const color = node.dataset.color || '#6c757d';
+        const textColor = getReadableTextColor(color);
+        node.style.borderLeftColor = color;
+        node.style.backgroundColor = color;
+        node.style.color = textColor;
+        const label = node.querySelector('.events-month-flow-main');
+        if (label) {
+            label.style.color = textColor;
+        }
+    }
+
+    function getReadableTextColor(color) {
+        const match = String(color || '').match(/^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i);
+        if (!match) {
+            return '#151515';
+        }
+        const red = parseInt(match[1], 16);
+        const green = parseInt(match[2], 16);
+        const blue = parseInt(match[3], 16);
+        const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+        return brightness > 145 ? '#151515' : '#fff';
+    }
+
+    function toInputTime(value) {
+        const text = String(value || '');
+        if (text.includes(':')) {
+            return text;
+        }
+        if (text.length === 4) {
+            return text.slice(0, 2) + ':' + text.slice(2);
+        }
+        return '';
+    }
+
+    function formatMilitaryTime(value) {
+        const inputTime = toInputTime(value);
+        return inputTime ? inputTime.replace(':', '') : '--';
+    }
+
+    function formatMilitaryTimeRange(startValue, endValue) {
+        return formatMilitaryTime(startValue) + ' - ' + formatMilitaryTime(endValue);
+    }
+
+    function attachDeleteButton(button) {
+        button.addEventListener('click', async function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            const node = button.closest('.events-month-flow-pill');
+            const list = button.closest('.events-month-flow-list');
+            const response = await fetch(button.dataset.deleteUrl || '', {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: node && node.dataset.source === 'weekly' ? new URLSearchParams({ assignment_id: node.dataset.nodeId || '' }).toString() : '',
+            });
+            if (!response.ok) {
+                alert('Monthly node could not be deleted.');
+                return;
+            }
+            if (node) {
+                node.remove();
+            }
+            addEmptyMessageIfNeeded(list);
+            refreshDayAvailability(list ? list.closest('.events-month-day') : null);
+        });
+    }
+
+    async function refreshDayAvailability(day) {
+        if (!day) {
+            return;
+        }
+        const badge = day.querySelector('.events-month-day-aircraft');
+        if (!badge) {
+            return;
+        }
+        const requestId = String((Number(badge.dataset.requestId) || 0) + 1);
+        badge.dataset.requestId = requestId;
+        try {
+            const response = await fetch(dayAvailabilityUrl + '?date=' + encodeURIComponent(day.dataset.flowDate || ''));
+            if (!response.ok) {
+                return;
+            }
+            const counts = await response.json();
+            if (badge.dataset.requestId !== requestId) {
+                return;
+            }
+            ['fmc', 'pmc', 'down'].forEach(function (key) {
+                badge.querySelector('[data-aircraft-count="' + key + '"]').textContent = counts[key];
+            });
+            badge.classList.toggle('events-month-day-aircraft-shortage', counts.shortage);
+            badge.title = counts.shortage ? counts.required + ' aircraft needed; ' + counts.flyable + ' available' : '';
+        } catch (_error) {
+            // Keep the last displayed tally if the refresh fails.
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value || '').replace(/[&<>"']/g, function (character) {
+            return {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;',
+            }[character];
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

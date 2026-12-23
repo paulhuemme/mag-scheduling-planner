@@ -1,0 +1,14 @@
+<div class="mx-parking-aircraft-card mx-parking-aircraft-{{ aircraft.state }}"
+     data-aircraft-id="{{ aircraft.id }}"
+     data-aircraft-side="{{ aircraft.side }}"
+     data-aircraft-state="{{ aircraft.state }}"
+     data-aircraft-buno="{{ aircraft.buno }}"
+     data-aircraft-loadout="{{ aircraft.loadout }}"
+     draggable="{% if can_edit_maintenance and aircraft.aircraft_id %}true{% else %}false{% endif %}">
+    <i class="fas fa-fighter-jet"></i>
+    <div>
+        {% if aircraft.loadout %}<small>{{ aircraft.loadout }}</small>{% endif %}
+        <strong>{{ aircraft.side }}</strong>
+        {% if aircraft.buno %}<span>{{ aircraft.buno }}</span>{% endif %}
+    </div>
+</div>

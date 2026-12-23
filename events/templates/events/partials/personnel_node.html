@@ -1,0 +1,41 @@
+<div
+    class="events-roster-person-node {% if is_master %}events-roster-master-node{% else %}events-roster-member-node{% endif %}"
+    {% if can_edit_rosters %}draggable="true"{% endif %}
+    data-personnel-id="{{ person.id }}"
+    data-personnel-name="{{ person.name }}"
+    data-category-id="{% if person.category_id %}{{ person.category_id }}{% endif %}"
+    data-category-name="{% if person.category %}{{ person.category.name|escape }}{% endif %}"
+    data-category-color="{% if person.category %}{{ person.category.color }}{% else %}#f0c04c{% endif %}"
+    data-subcategory-id="{% if person.subcategory_id %}{{ person.subcategory_id }}{% endif %}"
+    data-qualification-id="{% if person.qualification_id %}{{ person.qualification_id }}{% endif %}"
+    data-qualification-name="{% if person.qualification %}{{ person.qualification.name|escape }}{% endif %}"
+    data-pilot-id="{% if person.pilot %}{{ person.pilot.id }}{% endif %}"
+    data-personnel-color="{{ person.color }}"
+    data-roster-count="{{ event_count|default:0 }}"
+    data-source-event-id="{{ source_event_id|default:'' }}">
+    <span class="pilot-color-dot" style="background: {{ person.color }};"></span>
+    <div class="events-roster-person-copy">
+        <strong>{{ person.name }}</strong>
+        {% if person.pilot %}
+        <small class="events-roster-person-category-label">Pilot</small>
+        {% elif person.category %}
+        <small class="events-roster-person-category-label">{{ person.category.name }}</small>
+        {% endif %}
+        {% if person.qualification %}
+        <small class="events-roster-person-qualification-label">{{ person.qualification.name }}</small>
+        {% endif %}
+        <small class="events-roster-scheduled-status" {% if not event_count %}hidden{% endif %}>Scheduled [{{ event_count }}]</small>
+    </div>
+    {% if can_edit_rosters and is_master %}
+    <form method="post" action="{% url 'events:personnel-delete' person.id %}" class="events-roster-person-delete-form">
+        {% csrf_token %}
+        <button type="submit" class="events-roster-remove-person" aria-label="Remove {{ person.name }} from master roster">
+            <i class="fas fa-trash"></i>
+        </button>
+    </form>
+    {% elif can_edit_rosters and can_remove %}
+    <button type="button" class="events-roster-remove-person" aria-label="Return {{ person.name }} to master roster">
+        <i class="fas fa-times"></i>
+    </button>
+    {% endif %}
+</div>

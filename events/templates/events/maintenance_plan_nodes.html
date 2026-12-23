@@ -1,0 +1,108 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'mx-node-editor.css' %}?v=5">{% endblock extra_css %}
+
+{% block content %}
+<div class="events-page events-node-editor-page maintenance-nodes-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">Aircraft Maintenance Nodes</h1>
+                </div>
+                <a href="{% url 'events:maintenance-control' %}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> Back to MX Schedule
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        <div class="events-roster-layout">
+            <section class="events-roster-panel">
+                <div class="events-roster-panel-header"><h2>Categories</h2></div>
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="save_category">
+                    {% if category_form.instance.pk %}<input type="hidden" name="category_id" value="{{ category_form.instance.pk }}">{% endif %}
+                    {{ category_form.as_p }}
+                    <button type="submit" class="btn btn-dark">{% if category_form.instance.pk %}Save Category{% else %}Add Category{% endif %}</button>
+                </form>
+                <div class="events-roster-list">
+                    {% for category in categories %}
+                    <form method="post" class="events-roster-item mx-category-row">
+                        {% csrf_token %}
+                        <input type="hidden" name="category_id" value="{{ category.id }}">
+                        <input type="text" name="name" value="{{ category.name }}" class="form-control" maxlength="100" required aria-label="Category name">
+                        <div class="events-roster-actions">
+                            <button type="submit" name="action" value="save_category" class="btn btn-sm btn-outline-dark">Save</button>
+                            <button type="submit" name="action" value="delete_category" class="btn btn-sm btn-outline-danger" formnovalidate>Remove</button>
+                        </div>
+                    </form>
+                    {% endfor %}
+                </div>
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Repair / Scheduling Nodes</span>
+                        <h2>{% if editing_template %}Edit {{ editing_template.title }}{% else %}Add Maintenance Node{% endif %}</h2>
+                    </div>
+                    {% if editing_template %}
+                    <a href="{% url 'events:maintenance-plan-nodes' %}" class="btn btn-sm btn-outline-light">New Node</a>
+                    {% endif %}
+
+                    {{ form.non_field_errors }}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    {% if editing_template %}
+                    <input type="hidden" name="template_id" value="{{ editing_template.id }}">
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="mb-3">
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Maintenance Node
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for template in templates %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ template.color }};"></span>
+                        <div>
+                            <strong>{{ template.title }}</strong>
+                            <small>
+                                {% if template.category %}{{ template.category.name }} · {% endif %}
+                                {{ template.default_duration_minutes }} min{% if template.notes %} | {{ template.notes|truncatechars:100 }}{% endif %}
+                            </small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:maintenance-plan-nodes' %}?template={{ template.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            <form method="post" action="{% url 'events:maintenance-plan-node-delete' template.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No aircraft maintenance nodes have been created yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

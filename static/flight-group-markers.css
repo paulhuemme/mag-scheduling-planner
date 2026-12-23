@@ -1,0 +1,11 @@
+.events-page :is(.pilot-lane-grid-flights, .pilot-lane-grid-airspace) > .flight-group-frame {
+    align-self: stretch;
+    border: 3px solid var(--flight-group-color);
+    border-radius: 5px;
+    box-shadow: 0 0 0 1px #101010;
+    margin: -2px;
+    min-width: 0;
+    pointer-events: none;
+    position: relative;
+    z-index: 8;
+}

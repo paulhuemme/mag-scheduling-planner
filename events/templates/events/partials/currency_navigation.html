@@ -1,0 +1,8 @@
+<nav class="currency-navigation" aria-label="Currency tools">
+    {% with current_page=request.resolver_match.url_name %}
+    {% if request.can_manage_unit %}<a class="btn btn-sm {% if current_page == 'currency-rules' or current_page == 'currency-policies' %}btn-warning{% else %}btn-outline-light{% endif %}" href="{% url 'events:currency-rules' %}"{% if current_page == 'currency-rules' or current_page == 'currency-policies' %} aria-current="page"{% endif %}>Rules</a>
+    <a class="btn btn-sm {% if current_page == 'currency-code-groups' %}btn-warning{% else %}btn-outline-light{% endif %}" href="{% url 'events:currency-code-groups' %}"{% if current_page == 'currency-code-groups' %} aria-current="page"{% endif %}>Code Groups</a>{% endif %}
+    <a class="btn btn-sm {% if current_page == 'pilot-currency' %}btn-warning{% else %}btn-outline-light{% endif %}" href="{% url 'events:pilot-currency' %}"{% if current_page == 'pilot-currency' %} aria-current="page"{% endif %}>Pilot Currency</a>
+    {% endwith %}
+    <a class="btn btn-sm btn-outline-light" href="{% url 'events:home' %}">Back to Schedule</a>
+</nav>

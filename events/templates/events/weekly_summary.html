@@ -1,0 +1,108 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page">
+    <section class="events-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">Weekly Summary</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{{ back_to_schedule_url }}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-arrow-left"></i> Back to Schedule
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content events-summary-content pb-5">
+        <section class="events-summary-panel">
+            <div class="events-summary-toolbar">
+                <a href="{% url 'events:weekly-summary' %}?week={{ previous_week }}" class="btn btn-sm btn-outline-dark">
+                    <i class="fas fa-chevron-left"></i> Previous Week
+                </a>
+                <strong>{{ week_label }}</strong>
+                <a href="{% url 'events:weekly-summary' %}?week={{ next_week }}" class="btn btn-sm btn-outline-dark">
+                    Next Week <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+
+            <div class="events-summary-cards">
+                <div>
+                    <span>Flight Hours</span>
+                    <strong>{{ weekly_summary.flight_hours }}</strong>
+                </div>
+                <div>
+                    <span>Flight Events</span>
+                    <strong>{{ weekly_summary.flight_events }}</strong>
+                </div>
+                <div>
+                    <span>Simulator Events</span>
+                    <strong>{{ weekly_summary.simulator_events }}</strong>
+                </div>
+                <div>
+                    <span>Duty Hours</span>
+                    <strong>{{ weekly_summary.duty_hours }}</strong>
+                </div>
+                <div>
+                    <span>Actual Flight Hours</span>
+                    <strong>{{ weekly_summary.actual_flight_hours }}</strong>
+                </div>
+                <div>
+                    <span>Actual Flight Events</span>
+                    <strong>{{ weekly_summary.actual_flight_events }}</strong>
+                </div>
+            </div>
+
+            <div class="events-summary-table-wrap">
+                <table class="events-summary-table">
+                    <colgroup>
+                        <col class="events-summary-col-pilot">
+                        <col class="events-summary-col-stat">
+                        <col class="events-summary-col-stat">
+                        <col class="events-summary-col-stat">
+                        <col class="events-summary-col-stat">
+                        <col class="events-summary-col-stat">
+                        <col class="events-summary-col-stat">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th>Pilot</th>
+                            <th>Flight Hours</th>
+                            <th>Flight Events</th>
+                            <th>Simulator Events</th>
+                            <th>Duty Hours</th>
+                            <th>Actual Flight Hours</th>
+                            <th>Actual Flight Events</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in pilot_summaries %}
+                        <tr>
+                            <td>
+                                <div class="events-summary-pilot-cell">
+                                    <span class="pilot-color-dot" style="background: {{ item.pilot.color }};"></span>
+                                    <strong>{{ item.pilot.name }}</strong>
+                                </div>
+                            </td>
+                            <td>{{ item.flight_hours }}</td>
+                            <td>{{ item.flight_events }}</td>
+                            <td>{{ item.simulator_events }}</td>
+                            <td>{{ item.duty_hours }}</td>
+                            <td>{{ item.actual_flight_hours }}</td>
+                            <td>{{ item.actual_flight_events }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7">No active pilots are listed.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

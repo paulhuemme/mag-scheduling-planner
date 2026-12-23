@@ -1,0 +1,114 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'currency-tools.css' %}?v=1">{% endblock %}
+
+{% block content %}
+<div class="events-page events-node-editor-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">Currency Rules</h1>
+                </div>
+                <a href="{% url 'events:home' %}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> Back to Schedule
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        {% if messages %}
+        <div class="row justify-content-center mt-3">
+            <div class="col-lg-11 col-md-12">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="currency-tools">
+            {% include 'events/partials/currency_navigation.html' %}
+            <section class="currency-panel">
+                <div class="currency-actions"><a class="btn btn-dark" href="{% url 'events:currency-policies' %}">Add Rule</a></div>
+                <div class="currency-table-scroll"><table class="currency-table"><thead><tr><th>Rule</th><th>Applies to</th><th>Requirements</th><th>Status</th><th></th></tr></thead><tbody>
+                {% for policy in currency_policies %}<tr><th>{{ policy.title }}</th><td>{{ policy.get_target_display }}{% if policy.environment %} · {{ policy.get_environment_display }}{% endif %}{% for code in policy.target_codes.all %}<small>{{ code.code }}</small>{% endfor %}</td><td>
+                    {% for requirement in policy.requirements.all %}<div>{{ requirement.count }} {% if requirement.environment %}{{ requirement.get_environment_display }} {% endif %}{{ requirement.get_activity_display }}{% if requirement.code %} ({{ requirement.code.code }}){% elif requirement.code_text %} ({{ requirement.code_text }}){% endif %}{% if requirement.lookback_days %} / {{ requirement.lookback_days }} days{% endif %}</div>{% endfor %}
+                    </td><td>{% if policy.is_active %}Active{% else %}Inactive{% endif %}</td><td><a class="btn btn-sm btn-outline-dark" href="{% url 'events:currency-policies' %}?policy={{ policy.pk }}">Edit</a></td></tr>
+                {% empty %}<tr><td colspan="5">No rules.</td></tr>{% endfor %}
+                </tbody></table></div>
+            </section>
+        </div>
+        <div class="events-roster-layout">
+            <section class="events-roster-panel" id="currency-rule-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Currency</span>
+                        <h2>{% if editing_rule %}Edit Single-Code Rule{% else %}Single-Code Rule{% endif %}</h2>
+                    </div>
+                    {% if editing_rule %}
+                    <a href="{% url 'events:currency-rules' %}" class="btn btn-sm btn-outline-dark">New Rule</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    {% if editing_rule %}
+                    <input type="hidden" name="rule_id" value="{{ editing_rule.id }}">
+                    {% endif %}
+
+                    {% for field in form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Rule
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for rule in rules %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: #f0c04c;"></span>
+                        <div>
+                            <strong>{{ rule.event_code.code }} requires {{ rule.required_code.code }}</strong>
+                            <small>
+                                Within {{ rule.lookback_days }} days
+                                {% if rule.notes %} | {{ rule.notes|truncatechars:90 }}{% endif %}
+                            </small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:currency-rules' %}?rule={{ rule.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if rule.is_active %}
+                            <form method="post" action="{% url 'events:currency-rule-remove' rule.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No currency rules have been created yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+{% endblock %}

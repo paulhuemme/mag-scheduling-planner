@@ -1,0 +1,93 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page">
+    <section class="events-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">Roster Archive</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{{ roster_dashboard_url }}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-arrow-left"></i> Back to Rosters
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-fluid events-content events-rosters-content pb-5">
+        <section class="events-rosters-event-grid events-roster-archive-grid">
+            {% for roster_event in roster_events %}
+            <article class="events-roster-event-card" style="border-top-color: {{ roster_event.color }};">
+                <header>
+                    <div>
+                        <h2>{{ roster_event.title }}</h2>
+                    </div>
+                    {% if can_edit_rosters %}
+                    <div class="events-roster-card-actions">
+                        <form method="post" action="{% url 'events:roster-event-restore' roster_event.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-success" title="Restore {{ roster_event.title }}">
+                                <i class="fas fa-undo"></i> Restore
+                            </button>
+                        </form>
+                        <form method="post" action="{% url 'events:roster-event-archive-delete' roster_event.id %}">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete {{ roster_event.title }}">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </header>
+                <div class="events-roster-event-meta">
+                    {% if roster_event.exercise %}
+                    <span><i class="far fa-calendar-check"></i> {{ roster_event.exercise.title }}</span>
+                    {% endif %}
+                </div>
+                {% if roster_event.description %}
+                <p>{{ roster_event.description }}</p>
+                {% endif %}
+                <div class="events-roster-member-list">
+                    {% for group in roster_event.member_category_groups %}
+                    <section
+                        class="events-roster-member-category-group"
+                        style="border-left-color: {{ group.color }};">
+                        <div class="events-roster-member-category-heading">
+                            <span>{{ group.name }}</span>
+                            <small>{{ group.members|length }}</small>
+                        </div>
+                        <div class="events-roster-member-category-list">
+                            {% for member in group.members %}
+                            {% if member.personnel %}
+                            {% include 'events/partials/personnel_node.html' with person=member.personnel event_count=member.roster_count source_event_id=roster_event.id is_master=False %}
+                            {% elif member.pilot %}
+                            <div class="events-roster-person-node events-roster-member-node">
+                                <span class="pilot-color-dot" style="background: {{ member.pilot.color }};"></span>
+                                <div class="events-roster-person-copy">
+                                    <strong>{{ member.pilot.name }}</strong>
+                                    <small class="events-roster-person-category-label">Pilot</small>
+                                    {% if member.pilot.qualification %}
+                                    <small class="events-roster-person-qualification-label">{{ member.pilot.get_qualification_display }}</small>
+                                    {% endif %}
+                                    <small class="events-roster-scheduled-status">Scheduled [{{ member.roster_count|default:1 }}]</small>
+                                </div>
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </section>
+                    {% empty %}
+                    <p class="events-roster-empty">No personnel on this roster.</p>
+                    {% endfor %}
+                </div>
+            </article>
+            {% empty %}
+            <p class="empty-text">No roster events have been archived yet.</p>
+            {% endfor %}
+        </section>
+    </div>
+</div>
+{% endblock %}

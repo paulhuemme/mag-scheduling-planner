@@ -1,0 +1,297 @@
+.planner-login-page {
+    min-height: 100vh;
+    color: #fff;
+}
+
+.planner-login-header {
+    background: #101010;
+    border-bottom: 3px solid #f0c04c;
+    padding: 2.75rem 1.5rem;
+}
+
+.planner-login-header-inner {
+    align-items: center;
+    display: flex;
+    gap: 2rem;
+    justify-content: space-between;
+    margin: 0 auto;
+    max-width: 1100px;
+}
+
+.planner-login-header h1 {
+    color: #fff;
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    line-height: 1.15;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.planner-login-content {
+    display: flex;
+    justify-content: center;
+    padding: 2.5rem 1rem 3rem;
+}
+
+.planner-login-card {
+    background: #141414;
+    border: 1px solid #454545;
+    border-top: 4px solid #f0c04c;
+    border-radius: 8px;
+    max-width: 440px;
+    padding: 1.75rem;
+    width: 100%;
+}
+
+.planner-login-card h2 {
+    color: #fff;
+    font-size: 1.5rem;
+    font-weight: 800;
+    letter-spacing: 0;
+    margin: 0 0 1.5rem;
+    text-align: center;
+}
+
+.planner-login-field {
+    margin-bottom: 1.25rem;
+}
+
+.planner-login-field label {
+    color: #fff !important;
+    display: block;
+    font-weight: 600;
+    margin-bottom: 0.45rem;
+    text-align: center;
+}
+
+#plannerLoginForm .planner-login-input {
+    background: #fff !important;
+    border: 1px solid #bfc4c9;
+    border-color: #bfc4c9 !important;
+    border-radius: 4px;
+    color: #111 !important;
+    display: block;
+    font-size: 1rem;
+    line-height: 1.5;
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    width: 100%;
+}
+
+#plannerLoginForm .planner-login-input:focus {
+    border-color: #f0c04c !important;
+    outline: 2px solid #f0c04c;
+    outline-offset: 2px;
+}
+
+.planner-login-remember {
+    align-items: center;
+    color: #e1e1e1 !important;
+    cursor: pointer;
+    display: flex;
+    gap: 0.6rem;
+    margin-bottom: 1.5rem;
+}
+
+.planner-login-remember input {
+    accent-color: #f0c04c;
+    height: 18px;
+    margin: 0;
+    width: 18px;
+}
+
+.planner-login-card .planner-login-submit,
+.planner-account-form .planner-login-submit {
+    background: #f0c04c !important;
+    border: 1px solid #f0c04c;
+    border-radius: 4px;
+    color: #111 !important;
+    font-size: 1rem;
+    font-weight: 800;
+    min-height: 44px;
+    width: 100%;
+}
+
+.planner-login-card .planner-login-submit:hover,
+.planner-account-form .planner-login-submit:hover {
+    background: #ffda79 !important;
+}
+
+.planner-login-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    justify-content: center;
+    margin-top: 1.25rem;
+}
+
+.planner-account-link {
+    background: #202020;
+    border: 1px solid #8c753c;
+    border-radius: 4px;
+    color: #fff !important;
+    font-size: 0.85rem;
+    padding: 0.5rem 0.65rem;
+}
+
+.planner-account-link:hover {
+    background: #343434;
+    color: #fff !important;
+}
+
+:is(.planner-account-page, .planner-settings-page) .planner-account-form input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+:is(.planner-account-page, .planner-settings-page) .planner-account-form select {
+    background: #fff !important;
+    border: 1px solid #bfc4c9;
+    border-color: #bfc4c9 !important;
+    border-radius: 4px;
+    color: #111 !important;
+    font-size: 1rem;
+    min-height: 44px;
+    padding: 0.55rem 0.75rem;
+    width: 100%;
+}
+
+.planner-account-form label {
+    color: #fff !important;
+}
+
+.planner-account-form :is(input, select):focus-visible {
+    outline: 2px solid #f0c04c;
+    outline-offset: 2px;
+}
+
+.planner-settings-page {
+    color: #fff;
+    margin: 0 auto;
+    max-width: 1160px;
+    padding: 2rem 1.25rem 3rem;
+}
+
+.planner-settings-page h1 {
+    font-size: 2rem;
+    letter-spacing: 0;
+    margin-bottom: 1.5rem;
+}
+
+.planner-settings-grid {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.planner-settings-section {
+    border-top: 2px solid #f0c04c;
+    min-width: 0;
+    padding-top: 1rem;
+}
+
+.planner-settings-section h2 {
+    color: #fff;
+    font-size: 1.25rem;
+    letter-spacing: 0;
+    margin-bottom: 1rem;
+}
+
+.planner-account-message {
+    background: #202020;
+    border-left: 3px solid #f0c04c;
+    color: #fff;
+    padding: 0.75rem;
+}
+
+.planner-access-statuses {
+    margin-top: 1rem;
+}
+
+.planner-access-statuses div {
+    display: flex;
+    gap: 1rem;
+    justify-content: space-between;
+}
+
+.planner-access-table-wrap {
+    overflow-x: auto;
+}
+
+.planner-access-table {
+    width: 100%;
+}
+
+.planner-access-table th,
+.planner-access-table td {
+    padding: 0.75rem;
+    vertical-align: top;
+}
+
+.planner-access-table td {
+    border-bottom: 1px solid #454545;
+    overflow-wrap: anywhere;
+}
+
+.planner-access-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.planner-access-section {
+    margin-bottom: 2rem;
+}
+
+@media (max-width: 767px) {
+    .planner-settings-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.planner-login-submit:focus-visible,
+.planner-login-remember input:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+}
+
+.planner-login-errors {
+    background: #35151a;
+    border-left: 3px solid #ff8a97;
+    border-radius: 4px;
+    color: #ffd1d7;
+    font-size: 0.9rem;
+    margin: 0.75rem 0 1rem;
+    padding: 0.75rem;
+}
+
+.planner-login-errors ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+@media (max-width: 575px) {
+    .planner-login-header {
+        padding: 2rem 1rem;
+    }
+
+    .planner-login-header-inner {
+        flex-direction: column;
+        gap: 1.5rem;
+        text-align: center;
+    }
+
+    .planner-login-header h1 {
+        font-size: 2rem;
+    }
+
+    .planner-login-header .bat-time-hack-clock {
+        margin: 0;
+    }
+
+    .planner-login-content {
+        padding-top: 1.75rem;
+    }
+
+    .planner-login-card {
+        padding: 1.25rem;
+    }
+}

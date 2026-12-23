@@ -1,0 +1,26 @@
+<section class="working-schedule-footer" aria-label="Daily performance and notes">
+    <div class="working-footer-conditions">
+        <div class="working-footer-fields working-footer-condition-fields">
+            {% for cell in working_footer.conditions %}
+            <div class="working-footer-field"><strong>{{ cell.label }}</strong>{% include 'events/partials/working_footer_cell.html' %}</div>
+            {% endfor %}
+        </div>
+        {% for cell in working_footer.notes %}{% if cell.field == 'flight_notes' %}
+        <div class="working-footer-notes working-footer-flight-notes"><strong>{{ cell.label }}</strong>{% if working_footer.grouped_flight_notes %}<div class="working-grouped-flight-notes" aria-label="Grouped flight notes">{{ working_footer.grouped_flight_notes|linebreaksbr }}</div>{% endif %}{% include 'events/partials/working_footer_cell.html' %}</div>
+        {% endif %}{% endfor %}
+        <div class="working-footer-notes working-footer-range-notes"><strong>Range Notes</strong>{% include 'events/partials/working_footer_cell.html' with cell=working_footer.range_notes %}</div>
+    </div>
+    <div class="working-footer-performance">
+        <div class="working-footer-fields working-footer-performance-fields">
+            {% for cell in working_footer.performance %}
+            <div class="working-footer-field{% if cell.field == 'vchk_vrot_vlo' or cell.field == 'trundle_sto' %} working-footer-wide-field{% endif %}"><strong>{{ cell.label }}</strong>{% include 'events/partials/working_footer_cell.html' %}</div>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="working-footer-aircraft">
+        <table class="working-footer-aircraft-table" aria-label="Aircraft performance">
+            <thead><tr>{% for label in working_footer.aircraft_columns %}<th scope="col">{{ label }}</th>{% endfor %}</tr></thead>
+            <tbody id="workingAircraftFooterRows">{% include 'events/partials/working_aircraft_rows.html' with aircraft_rows=working_footer.aircraft_rows %}</tbody>
+        </table>
+    </div>
+</section>

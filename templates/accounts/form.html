@@ -1,0 +1,8 @@
+{% extends 'accounts/base.html' %}
+{% block account_content %}
+<form method="post" class="planner-account-form">
+    {% csrf_token %}
+    {% include 'accounts/fields.html' %}
+    <button type="submit" class="btn planner-login-submit">{{ submit_label }}</button>
+</form>
+{% endblock account_content %}

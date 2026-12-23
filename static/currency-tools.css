@@ -1,0 +1,23 @@
+.currency-tools { padding-top: 1.5rem; padding-bottom: 3rem; }
+.currency-navigation, .currency-actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: 1rem; }
+.currency-actions .form-control { width: auto; }
+.currency-panel { background: #fff; color: #161616; border-radius: 6px; padding: 1.2rem; margin-bottom: 1.2rem; min-width: 0; }
+.currency-panel h2, .currency-panel h3, .currency-panel label, .currency-panel legend, .currency-panel small, .currency-panel th, .currency-panel td { color: #161616; }
+.currency-panel h2 { font-size: 1.2rem; margin-bottom: 1rem; }
+.currency-panel h3 { font-size: 1.05rem; }
+.currency-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 1.2rem; }
+.currency-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: .8rem; }
+.currency-field { margin-bottom: .8rem; }
+.currency-field label { display: block; margin-bottom: .25rem; font-weight: 600; }
+.currency-requirement { border: 1px solid #bfc3c6; padding: .8rem; margin-bottom: 1rem; }
+.currency-requirement legend { font-size: .95rem; width: auto; padding: 0 .25rem; }
+.currency-table-scroll { overflow-x: auto; }
+.currency-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.currency-table td, .currency-table th { padding: .65rem; border-bottom: 1px solid #d7dbdf; text-align: left; vertical-align: top; }
+.currency-table thead { background: #f0f1f2; }
+.currency-table small { display: block; }
+.currency-table .currency-due { background: #ffe3e3; color: #941c24; }
+.currency-tools .errorlist { color: #b00020; padding-left: 1.2rem; }
+.currency-panel .form-control, .currency-panel .form-select { color: #161616; background-color: #fff; }
+.currency-panel .btn-warning { color: #111; }
+@media (max-width: 850px) { .currency-columns { grid-template-columns: minmax(0, 1fr); } }

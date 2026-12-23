@@ -1,0 +1,45 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'scl-configurations.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="events-page scl-configurations-page">
+    <h1 class="planner-page-title">SCL Configurations</h1>
+    <div class="container events-content pb-5">
+        <div class="scl-page-actions"><a class="btn btn-sm btn-dark" href="{% url 'events:working-flight-schedule' %}"><i class="fas fa-arrow-left" aria-hidden="true"></i> Working Schedule</a></div>
+        <div class="scl-layout{% if can_manage_unit %} scl-layout-editable{% endif %}">
+            {% if can_manage_unit %}
+            <section class="scl-editor" aria-label="SCL editor">
+                <h2>{% if editing_scl %}Edit SCL{% else %}Add SCL{% endif %}</h2>
+                <form method="post" action="{% url 'events:scl-configurations' %}" data-scl-builder>
+                    {% csrf_token %}
+                    {% if editing_scl %}<input type="hidden" name="scl_id" value="{{ editing_scl.pk }}">{% endif %}
+                    {% for error in form.non_field_errors %}<div class="text-danger" role="alert">{{ error }}</div>{% endfor %}
+                    <div class="scl-character-selects">
+                        <div class="mb-3"><label for="{{ form.letter.id_for_label }}">{{ form.letter.label }}</label>{{ form.letter }}{{ form.letter.errors }}</div>
+                        <div class="mb-3"><label for="{{ form.number.id_for_label }}">{{ form.number.label }}</label>{{ form.number }}{{ form.number.errors }}</div>
+                    </div>
+                    <div class="mb-3"><label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>{{ form.code }}{{ form.code.errors }}</div>
+                    <div class="mb-3"><label for="{{ form.description.id_for_label }}">{{ form.description.label }}</label>{{ form.description }}{{ form.description.errors }}</div>
+                    <button class="btn btn-warning" type="submit"><i class="fas fa-save" aria-hidden="true"></i> Save SCL</button>
+                    {% if editing_scl %}<a class="btn btn-dark" href="{% url 'events:scl-configurations' %}">Cancel</a>{% endif %}
+                </form>
+            </section>
+            {% endif %}
+            <section class="scl-list" aria-label="Saved SCL configurations">
+                {% for scl in scl_configurations %}
+                <article class="scl-configuration-item">
+                    <div class="scl-configuration-copy"><strong>{{ scl.code }}</strong><p>{{ scl.description|linebreaksbr }}</p></div>
+                    {% if can_manage_unit %}
+                    <div class="scl-item-actions">
+                        <a href="{% url 'events:scl-configurations' %}?scl={{ scl.pk }}" class="btn btn-sm btn-dark" title="Edit SCL" aria-label="Edit {{ scl.code }}"><i class="fas fa-edit" aria-hidden="true"></i></a>
+                        <form method="post" action="{% url 'events:scl-configuration-remove' scl.pk %}">{% csrf_token %}<button type="submit" class="btn btn-sm btn-outline-danger" title="Remove SCL" aria-label="Remove {{ scl.code }}"><i class="fas fa-trash-alt" aria-hidden="true"></i></button></form>
+                    </div>
+                    {% endif %}
+                </article>
+                {% empty %}<p>No SCL configurations.</p>{% endfor %}
+            </section>
+        </div>
+    </div>
+</div>
+<script src="{% static 'js/scl-builder.js' %}?v=1"></script>
+{% endblock %}

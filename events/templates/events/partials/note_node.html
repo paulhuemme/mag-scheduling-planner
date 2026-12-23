@@ -1,0 +1,24 @@
+<div class="pilot-note-template-row">
+<div
+    class="pilot-code-node pilot-note-template-node"
+    {% if can_manage_unit %}draggable="true"{% endif %}
+    data-node-type="notes"
+    data-node-id="notes"
+    data-code-type="notes"
+    data-note-lane="{{ note_lane }}"
+    style="border-left-color: #f0c04c;">
+    <strong>Notes</strong>
+</div>
+{% if can_manage_unit %}
+<a href="{% url 'events:roster' %}?section=notes&amp;lane={{ note_lane }}" class="btn btn-sm btn-dark" title="Edit Notes" aria-label="Edit Notes"><i class="fas fa-edit" aria-hidden="true"></i></a>
+{% endif %}
+</div>
+{% for note in weekly_note_templates %}
+{% if note.note_lane == note_lane %}
+<div class="pilot-code-node pilot-note-template-node" {% if can_manage_unit %}draggable="true"{% endif %}
+     data-node-type="code" data-node-id="{{ note.pk }}" data-code-type="note" data-is-notes-node="true"
+     data-note-lane="{{ note.note_lane }}" style="border-left-color: #f0c04c;">
+    <strong>{{ note.label }}</strong>
+</div>
+{% endif %}
+{% endfor %}

@@ -1,0 +1,12 @@
+{% extends 'accounts/base.html' %}
+{% block account_content %}
+{% if validlink %}
+<form method="post" class="planner-account-form">
+    {% csrf_token %}
+    {% include 'accounts/fields.html' %}
+    <button type="submit" class="btn planner-login-submit">{{ submit_label }}</button>
+</form>
+{% else %}
+<p>This reset link is invalid or has expired. Request a new link from the login page.</p>
+{% endif %}
+{% endblock account_content %}

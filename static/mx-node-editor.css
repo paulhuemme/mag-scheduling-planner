@@ -1,0 +1,54 @@
+.mx-node-date-editor {
+    display: grid;
+    gap: 0.75rem;
+    margin-top: 1rem;
+}
+.mx-node-date-editor[hidden], .mx-node-date-editor [hidden] { display: none; }
+.mx-node-date-editor h3 { font-size: 1rem; margin: 0; overflow-wrap: anywhere; }
+.mx-node-date-editor label { display: grid; gap: 0.3rem; font-size: 0.8rem; }
+.mx-node-date-editor :is(input, textarea) { min-width: 0; width: 100%; }
+.mx-node-date-editor [role="status"] { color: inherit; font-size: 0.8rem; overflow-wrap: anywhere; }
+.mx-month-scheduler-shell[data-can-edit="true"] { grid-template-columns: 200px minmax(0, 1fr) 240px; }
+.mx-month-detail-panel { min-width: 0; padding: 0.75rem; }
+.mx-month-node { position: relative; }
+.events-page .mx-month-node-list { align-content: start; grid-auto-rows: max-content; max-height: none; overflow: visible; }
+.events-page .mx-month-node-link { padding: 0.35rem 0.3rem 1.4rem; min-height: 0; overflow-wrap: anywhere; }
+.events-page .mx-month-node-link strong { font-size: 0.7rem; padding-right: 1.35rem; min-height: 20px; }
+.events-page .mx-month-node-link span { white-space: normal; font-size: 0.65rem; }
+.mx-month-node-resize {
+    position: absolute; right: 2px; bottom: 1px; width: 22px; height: 18px;
+    border: 1px solid currentColor; border-radius: 3px; background: transparent;
+    color: inherit; cursor: se-resize; touch-action: none; padding: 0; font-size: 0.65rem;
+}
+.mx-month-node-selected { outline: 2px solid var(--bat-theme-accent); outline-offset: 1px; }
+.events-page .mx-plan-node.pilot-schedule-block[data-multi-day="true"] { justify-content: flex-start !important; }
+.mx-month-resize-active { cursor: se-resize; user-select: none; }
+.mx-plan-category { min-width: 0; width: 100%; }
+.events-page .mx-category-row.events-roster-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+}
+.events-page .mx-category-row > input { min-width: 0; width: 100%; }
+.mx-plan-category summary { cursor: pointer; }
+.mx-plan-category .mx-plan-template-node { margin-bottom: 0.35rem; }
+.events-page .mx-plan-node[data-note-node="true"].pilot-schedule-block {
+    color: #050505 !important;
+    text-shadow: none;
+    min-height: 2.5rem;
+}
+.events-page .mx-plan-node[data-note-node="true"].pilot-schedule-block strong,
+.events-page .mx-plan-node[data-note-node="true"].pilot-schedule-block strong span {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+@media (max-width: 991px) {
+    .mx-month-scheduler-shell[data-can-edit="true"] { grid-template-columns: minmax(0, 1fr); }
+    .mx-month-detail-panel { width: 100%; }
+}
+@media (max-width: 575px) {
+    .events-page .mx-category-row.events-roster-item { grid-template-columns: minmax(0, 1fr); }
+    .events-page .mx-category-row .events-roster-actions { justify-content: flex-start; flex-wrap: wrap; }
+}

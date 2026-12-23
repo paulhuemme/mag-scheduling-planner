@@ -1,0 +1,178 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page events-node-editor-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">External Agencies</h1>
+                </div>
+                <a href="{% url 'events:home' %}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> Back to Schedule
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        {% if messages %}
+        <div class="row justify-content-center mt-3">
+            <div class="col-lg-11 col-md-12">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div class="events-roster-layout">
+            {% if active_section == 'agencies' %}
+            <section class="events-roster-panel" id="external-agency-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>{{ active_shop_label }} Agency Nodes</span>
+                        <h2>{% if editing_agency %}Edit {{ editing_agency.name }}{% else %}Add {{ active_shop_label }} External Agency{% endif %}</h2>
+                    </div>
+                    {% if editing_agency %}
+                    <a href="{% url 'events:external-agencies' %}?section=agencies&shop={{ active_shop }}" class="btn btn-sm btn-outline-light">New Agency</a>
+                    {% endif %}
+                </div>
+
+                <div class="events-roster-tabs mb-3">
+                    <a href="{% url 'events:external-agencies' %}?section=agencies&shop={{ s3_shop }}#external-agency-form" class="btn btn-sm {% if active_shop == s3_shop %}btn-dark{% else %}btn-outline-dark{% endif %}">S-3 Agencies</a>
+                    <a href="{% url 'events:external-agencies' %}?section=agencies&shop={{ s4_shop }}#external-agency-form" class="btn btn-sm {% if active_shop == s4_shop %}btn-dark{% else %}btn-outline-dark{% endif %}">S-4 Agencies</a>
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="agency">
+                    <input type="hidden" name="section" value="agencies">
+                    {% if editing_agency %}
+                    <input type="hidden" name="agency_id" value="{{ editing_agency.id }}">
+                    {% endif %}
+
+                    {% for field in agency_form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Agency
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for agency in agencies %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: #f0c04c;"></span>
+                        <div>
+                            <strong>{{ agency.name }}</strong>
+                            <small>
+                                {{ agency.get_shop_display }} agency node
+                            </small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:external-agencies' %}?section=agencies&shop={{ agency.shop }}&agency={{ agency.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if agency.is_active %}
+                            <form method="post" action="{% url 'events:external-agency-remove' agency.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No external agencies have been added yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+
+            {% if active_section == 'statuses' %}
+            <section class="events-roster-panel" id="external-agency-status-form">
+                <div class="events-roster-panel-header">
+                    <div>
+                        <span>Request Status</span>
+                        <h2>{% if editing_status %}Edit {{ editing_status.label }}{% else %}Add Status Option{% endif %}</h2>
+                    </div>
+                    {% if editing_status %}
+                    <a href="{% url 'events:external-agencies' %}" class="btn btn-sm btn-outline-light">New Status</a>
+                    {% endif %}
+                </div>
+
+                <form method="post" class="events-roster-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="form_type" value="status">
+                    <input type="hidden" name="section" value="statuses">
+                    {% if editing_status %}
+                    <input type="hidden" name="status_id" value="{{ editing_status.id }}">
+                    {% endif %}
+
+                    {% for field in status_form %}
+                    <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                        {% if field.name == 'is_active' %}
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {% else %}
+                        <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% endif %}
+                        {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save Status
+                    </button>
+                </form>
+
+                <div class="events-roster-list">
+                    {% for status in statuses %}
+                    <article class="events-roster-item">
+                        <span class="events-roster-color" style="background: {{ status.color }};"></span>
+                        <div>
+                            <strong>{{ status.label }}</strong>
+                            <small>Request status</small>
+                        </div>
+                        <div class="events-roster-actions">
+                            <a href="{% url 'events:external-agencies' %}?section=statuses&status={{ status.id }}" class="btn btn-sm btn-outline-dark">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            {% if status.is_active %}
+                            <form method="post" action="{% url 'events:external-agency-status-remove' status.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="fas fa-eye-slash"></i> Remove
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No request statuses have been added yet.</p>
+                    {% endfor %}
+                </div>
+            </section>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% include 'events/partials/node_template_recurrence.html' %}
+{% endblock %}

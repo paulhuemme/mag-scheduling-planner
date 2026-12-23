@@ -1,0 +1,35 @@
+{% extends 'landing/base.html' %}{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'currency-tools.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="container currency-tools">
+    {% include 'events/partials/currency_navigation.html' %}
+    <section class="currency-panel"><h2>Pilot Currency</h2>
+        <form method="get" class="currency-actions"><label for="currencyDate">As of</label><input type="date" id="currencyDate" name="date" value="{{ selected_date|date:'Y-m-d' }}" class="form-control">{% if selected_pilot %}<input type="hidden" name="pilot" value="{{ selected_pilot.pk }}">{% endif %}<button class="btn btn-dark">View</button></form>
+        <div class="currency-table-scroll"><table class="currency-table"><thead><tr><th>Pilot</th><th>Flight Hours</th><th>Instrument Due</th><th>NATOPS Due</th><th></th></tr></thead><tbody>
+        {% for status in statuses %}<tr><th>{{ status.pilot.name }}</th><td>{{ status.hours|floatformat:1|default:'Not recorded' }}</td>
+            {% for check in status.checks %}<td{% if check.flag %} class="currency-due"{% endif %}>{{ check.due|date:'d M Y'|default:'Not recorded' }}{% if check.due %}<small>{{ check.status }}</small>{% endif %}</td>{% endfor %}
+            <td><a class="btn btn-sm btn-outline-dark" href="?pilot={{ status.pilot.pk }}&amp;date={{ selected_date|date:'Y-m-d' }}">{% if can_edit_currency %}Manage{% else %}History{% endif %}</a></td></tr>
+        {% empty %}<tr><td colspan="5">No pilots.</td></tr>{% endfor %}
+        </tbody></table></div>
+    </section>
+    {% if selected_pilot %}
+    {% if can_edit_currency %}
+    <div class="currency-columns">
+        <form method="post" class="currency-panel">{% csrf_token %}<h2>{{ selected_pilot.name }}</h2><input type="hidden" name="action" value="profile"><input type="hidden" name="pilot" value="{{ selected_pilot.pk }}">
+            {% include 'events/partials/currency_fields.html' with currency_form=profile_form %}<button class="btn btn-dark">Save Pilot Currency</button>
+        </form>
+        <form method="post" class="currency-panel">{% csrf_token %}<h2>{% if record_form.instance.pk %}Edit Completion{% else %}Record Completion{% endif %}</h2><input type="hidden" name="action" value="record">
+            {% if record_form.instance.pk %}<input type="hidden" name="record_id" value="{{ record_form.instance.pk }}">{% endif %}
+            {% include 'events/partials/currency_fields.html' with currency_form=record_form %}<button class="btn btn-dark">Save Completion</button>
+        </form>
+    </div>
+    {% endif %}
+    <section class="currency-panel"><h2>{{ selected_pilot.name }} — Completed Training</h2><div class="currency-table-scroll"><table class="currency-table"><thead><tr><th>Completed</th><th>Activity</th><th>Day / Night</th><th>Codes</th><th>Minutes</th><th>Notes</th>{% if can_edit_currency %}<th></th>{% endif %}</tr></thead><tbody>
+        {% for record in history_rows %}<tr><td>{{ record.end|date:'d M Y H:i' }}<small>{{ record.source }}</small></td><td>{{ record.activity_label }}</td><td>{{ record.environment|title }}</td><td>{{ record.code_labels }}</td><td>{{ record.minutes }}</td><td>{{ record.notes|linebreaksbr }}</td>
+            {% if can_edit_currency %}<td>{% if record.record_id %}<a class="btn btn-sm btn-outline-dark" href="?pilot={{ selected_pilot.pk }}&amp;record={{ record.record_id }}">Edit</a>
+                <form method="post">{% csrf_token %}<input type="hidden" name="action" value="delete_record"><input type="hidden" name="pilot" value="{{ selected_pilot.pk }}"><input type="hidden" name="record_id" value="{{ record.record_id }}"><button class="btn btn-sm btn-outline-danger">Delete</button></form>{% endif %}</td>{% endif %}</tr>
+        {% empty %}<tr><td colspan="7">No completed training.</td></tr>{% endfor %}
+    </tbody></table></div></section>
+    {% endif %}
+</div>
+{% endblock %}

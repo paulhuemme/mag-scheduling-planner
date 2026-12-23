@@ -1,0 +1,78 @@
+.pilot-schedule-board .other-unit-toolbar {
+    display: block;
+    min-height: 32px;
+    padding: 0;
+    left: 0;
+    position: sticky;
+    width: var(--schedule-header-width, 100%);
+    z-index: 7;
+}
+.other-unit-toolbar > .pilot-lane-toggle {
+    align-items: center;
+    display: flex;
+    justify-content: center;
+    min-height: 32px;
+    width: 100%;
+}
+.other-unit-actions {
+    align-items: center;
+    display: flex;
+    gap: 4px;
+    max-width: calc(50% - 36px);
+    position: absolute;
+    right: 6px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+.other-unit-toolbar .btn {
+    color: #111 !important;
+    flex: 0 0 auto;
+    min-height: 24px;
+    height: 24px;
+    padding: 3px 5px;
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+}
+.other-unit-toolbar [aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px #111;
+}
+.other-unit-toolbar small {
+    color: inherit !important;
+    font-size: 10px;
+    font-weight: 400;
+    left: 8px;
+    max-width: calc(50% - 42px);
+    overflow: hidden;
+    position: absolute;
+    text-overflow: ellipsis;
+    top: 50%;
+    transform: translateY(-50%);
+    white-space: nowrap;
+    pointer-events: none;
+}
+.other-unit-grid {
+    display: grid;
+    grid-template-columns: repeat(var(--schedule-slots), minmax(var(--schedule-slot-width), 1fr));
+    grid-auto-rows: minmax(52px, auto);
+    min-width: var(--schedule-board-width);
+    width: var(--schedule-board-width);
+    padding: 4px 0;
+    border-top: 1px solid #ffffff24;
+}
+.other-unit-grid[hidden], .other-unit-toolbar [hidden] { display: none !important; }
+.other-unit-node {
+    background: #ffffff14;
+    border: 1px dashed #ffffff70;
+    border-left: 3px solid var(--other-unit-color, #adb5bd);
+    border-radius: 4px;
+    color: #e6e6e6;
+    margin: 3px 2px;
+    min-width: 0;
+    padding: 5px;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    font-size: 12px;
+    line-height: 1.3;
+}
+.other-unit-node small { display: block; color: #bfc5c2; font-size: 10px; }

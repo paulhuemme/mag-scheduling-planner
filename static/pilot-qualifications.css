@@ -1,0 +1,86 @@
+.pilot-qualification-table-wrap {
+    overflow-x: auto;
+}
+
+.pilot-qualification-table {
+    color: #f4f7ff;
+    font-size: 0.875rem;
+    table-layout: fixed;
+    width: 100%;
+}
+
+.pilot-qualification-table th,
+.pilot-qualification-table td {
+    border-top: 1px solid var(--bat-theme-border, #454545);
+    overflow-wrap: anywhere;
+    padding: 0.75rem;
+    vertical-align: middle;
+}
+
+.pilot-qualification-table th:first-child {
+    width: 30%;
+}
+
+.pilot-qualification-table th:nth-child(2) {
+    width: 14%;
+}
+
+.pilot-qualification-table th:nth-child(3) {
+    width: 14%;
+}
+
+.pilot-qualification-table th:nth-child(4) {
+    width: 18%;
+}
+
+.pilot-qualification-table th:last-child {
+    width: 24%;
+}
+
+.pilot-qualification-table .pilot-color-dot {
+    border-color: #999;
+    height: 1rem;
+    vertical-align: middle;
+    width: 1rem;
+}
+
+.pilot-qualification-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+}
+
+.pilot-qualification-actions .btn {
+    align-items: center;
+    display: inline-flex;
+    flex: 0 0 2rem;
+    height: 2rem;
+    justify-content: center;
+    padding: 0;
+    width: 2rem;
+}
+
+.pilot-qualification-actions form {
+    margin: 0;
+}
+
+.events-page .pilot-qualification-actions .btn-outline-dark {
+    background: #242424 !important;
+    border-color: #777 !important;
+    color: #f4f7ff !important;
+}
+
+.pilot-qualification-actions .btn i {
+    color: inherit !important;
+}
+
+#pilot-qualifications .text-danger {
+    color: #ffb4bc !important;
+}
+
+@media (max-width: 575px) {
+    .pilot-qualification-table th,
+    .pilot-qualification-table td {
+        padding: 0.65rem 0.2rem;
+    }
+}

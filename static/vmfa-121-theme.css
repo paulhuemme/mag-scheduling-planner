@@ -1,0 +1,183 @@
+html[data-unit="vmfa-121"] {
+    --bat-theme-bg: #19241d;
+    --bat-theme-panel: #243329;
+    --bat-theme-panel-soft: #2b3b30;
+    --bat-theme-border: #64785e;
+    --bat-theme-accent: #becb9b;
+    --bat-theme-text: #f0f3ec;
+}
+
+html[data-unit="vmfa-121"] body {
+    background: var(--bat-theme-bg);
+}
+
+html[data-unit="vmfa-121"] .mag-unit-navigation {
+    background: #202e25;
+    border-bottom-color: var(--bat-theme-border);
+}
+
+html[data-unit="vmfa-121"] .mag-unit-button {
+    background: var(--bat-theme-panel-soft);
+    border-color: var(--bat-theme-border);
+    color: var(--bat-theme-text) !important;
+}
+
+html[data-unit="vmfa-121"] .mag-unit-button.active,
+html[data-unit="vmfa-121"] .mag-unit-button:hover,
+html[data-unit="vmfa-121"] .mag-unit-button:focus-visible {
+    background: var(--bat-theme-accent);
+    border-color: #d8e1c1;
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(
+    .events-hero, .events-hero-inner, .pilot-schedule-topbar, .working-schedule-header,
+    .events-summary-toolbar, .events-roster-dashboard-toolbar,
+    .events-roster-panel-header, .events-flow-editor-heading,
+    .events-rosters-panel-heading, .events-node-tray-heading,
+    .events-month-toolbar, .events-flow-inline-heading, .maintenance-control-panel-header
+) {
+    background: #344837 !important;
+    border-color: #7f946f !important;
+    color: var(--bat-theme-text) !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(
+    .pilot-schedule-title-copy > span, .working-schedule-date-group > div:last-child span,
+    .events-node-tray-heading span, .events-summary-cards span,
+    .events-flow-date span, .events-month-category-heading > span,
+    .pilot-summary-heading-link, .pilot-summary-heading-link span,
+    .pilot-summary-heading, .pilot-lane-title
+) {
+    color: #d0dbb4 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(
+    .pilot-daily-summary, .pilot-node-detail-panel, .pilot-schedule-board,
+    .events-month-node-tray, .events-month-calendar-panel,
+    .events-flow-list-card, .events-rosters-grid, .events-roster-events,
+    .events-roster-pool, .working-schedule-sheet
+) {
+    background: var(--bat-theme-panel) !important;
+    border-color: #46594a !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(
+    .pilot-summary-section, .pilot-summary-shop-group,
+    .pilot-lane-heading, .pilot-s3-dashboard-title, .pilot-lane-toggle-collapsed,
+    .pilot-schedule-view-toolbar,
+    .events-month-tray-section, .mx-plan-node-section
+) {
+    background: var(--bat-theme-panel-soft) !important;
+    border-top-color: #46594a !important;
+    border-bottom-color: #46594a !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-lane-body {
+    background: #1d2a21;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-lane-grid {
+    background-color: #1d2a21;
+    background-image:
+        linear-gradient(90deg, rgb(190 203 155 / 16%) 1px, transparent 1px),
+        linear-gradient(0deg, rgb(190 203 155 / 12%) 1px, transparent 1px);
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-week-tab {
+    background: var(--bat-theme-panel-soft) !important;
+    border-color: var(--bat-theme-border) !important;
+    color: var(--bat-theme-text) !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-week-tab.active,
+html[data-unit="vmfa-121"] .events-page .maintenance-control-view-btn.active {
+    background: var(--bat-theme-accent) !important;
+    border-color: #d8e1c1 !important;
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-week-tab.active :is(strong, span, i) {
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(
+    .btn-dark, .btn-warning, .btn-primary, .btn-outline-dark, .btn-outline-light,
+    .events-month-category-link, .maintenance-control-view-btn, .maintenance-status-date-btn
+),
+html[data-unit="vmfa-121"] .events-page .pilot-schedule-view-toolbar :is(
+    #scheduleZoomOutButton, #scheduleZoomInButton, #scheduleZuluToggle, #scheduleZoomLevel
+) {
+    background: var(--bat-theme-accent) !important;
+    border-color: #9eaf85 !important;
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(
+    .btn-dark, .btn-warning, .btn-primary, .btn-outline-dark, .btn-outline-light,
+    .events-month-category-link, .maintenance-control-view-btn
+):hover,
+html[data-unit="vmfa-121"] .events-page .pilot-schedule-view-toolbar :is(
+    #scheduleZoomOutButton, #scheduleZoomInButton, #scheduleZuluToggle
+):hover {
+    background: #d0dbb4 !important;
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-week-tab-month {
+    color: #d0dbb4 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(.events-month-day, .mx-month-day) .events-month-day-number,
+html[data-unit="vmfa-121"] .events-page .events-month-day-number * {
+    background: var(--bat-theme-accent) !important;
+    border-color: #9eaf85 !important;
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(.events-month-day, .mx-month-day) {
+    background: var(--bat-theme-panel);
+    border-color: #46594a;
+}
+
+html[data-unit="vmfa-121"] .events-page .events-month-muted {
+    background: #1d2a21;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(.events-month-day, .mx-month-day):hover {
+    background: var(--bat-theme-panel-soft);
+}
+
+html[data-unit="vmfa-121"] .events-page .events-month-day-aircraft:not(.events-month-day-aircraft-shortage) {
+    background: #1d2a21;
+    border-color: var(--bat-theme-border);
+}
+
+html[data-unit="vmfa-121"] .events-page .events-month-today {
+    box-shadow: inset 0 0 0 2px var(--bat-theme-accent);
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-node-detail-panel > span {
+    background: var(--bat-theme-accent) !important;
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-node-detail-controls label {
+    color: #172219 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .pilot-schedule-dashboard .pilot-timeline:not(.pilot-timeline-zulu) {
+    background: #dde4d8 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page .bat-time-hack-clock .pilot-clock-readout :is(span, strong) {
+    color: #344837 !important;
+}
+
+html[data-unit="vmfa-121"] .events-page :is(.pilot-summary-dropdown-toggle, .pilot-lane-toggle i) {
+    color: #d0dbb4 !important;
+}
+
+html[data-unit="vmfa-121"] .pilot-schedule-board {
+    scrollbar-color: #8da17c var(--bat-theme-panel);
+}

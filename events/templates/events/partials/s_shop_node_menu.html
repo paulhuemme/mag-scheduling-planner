@@ -1,0 +1,87 @@
+<div class="pilot-summary-shop-group pilot-shop-node-editor pilot-{{ shop.slug }}-node-group" data-node-menu-group="{{ shop.slug }}">
+    <div class="pilot-summary-heading pilot-summary-shop-heading">
+        {% if shop.sections %}
+        <span><i class="{{ shop.icon }}"></i> {{ shop.name }}</span>
+        {% elif can_manage_unit %}
+        <a href="{{ shop.editor_url }}" class="pilot-summary-heading-link" title="Edit {{ shop.name }}" aria-label="Edit {{ shop.name }}">
+            <i class="{{ shop.icon }}"></i> <span>{{ shop.name }}</span>
+        </a>
+        {% else %}
+        <span><i class="{{ shop.icon }}"></i> {{ shop.name }}</span>
+        {% endif %}
+        <span class="pilot-summary-heading-actions">
+            {% if shop.extra_editor_url %}
+            <a href="{{ shop.extra_editor_url }}" class="pilot-summary-add" title="Edit {{ shop.name }} External Agencies" aria-label="Edit {{ shop.name }} External Agencies">
+                <i class="fas fa-handshake"></i> Agencies
+            </a>
+            {% endif %}
+            {% if shop.archive_url %}
+            <a href="{{ shop.archive_url }}" class="pilot-summary-add">Archive</a>
+            {% endif %}
+        </span>
+    </div>
+    <div class="pilot-summary-shop-body">
+        {% if shop.sections %}
+        {% for section in shop.sections %}
+        <div class="pilot-summary-section">
+            <div class="pilot-summary-heading">
+                {% if can_manage_unit %}
+                <a href="{{ section.editor_url }}" class="pilot-summary-heading-link" title="Edit {{ section.title }}" aria-label="Edit {{ section.title }}">
+                    <i class="{{ section.icon }}"></i> <span>{{ section.title }}</span>
+                </a>
+                {% else %}
+                <span><i class="{{ section.icon }}"></i> {{ section.title }}</span>
+                {% endif %}
+            </div>
+            <div class="pilot-code-list pilot-shop-node-list">
+                {% include 'events/partials/note_node.html' with note_lane=section.lane %}
+                {% for node in section.nodes %}
+                <a
+                    href="{{ node.edit_url }}"
+                    class="pilot-code-node pilot-shop-node-preview"
+                    {% if can_manage_unit %}draggable="true"{% endif %}
+                    data-node-type="{{ node.node_type }}"
+                    data-node-id="{{ node.id }}"
+                    data-code-type="{{ node.code_type }}"
+                    data-agency-shop="{{ node.agency_shop }}"
+                    style="border-left-color: {{ node.color }};">
+                    <strong>{{ node.title }}</strong>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        {% else %}
+        <div class="pilot-code-list pilot-shop-node-list">
+            {% include 'events/partials/note_node.html' with note_lane=shop.lane %}
+            {% for node in shop.nodes %}
+            {% if shop.is_code_shop %}
+            <a
+                href="{{ node.edit_url }}"
+                class="pilot-code-node pilot-shop-node-preview"
+                {% if can_manage_unit %}draggable="true"{% endif %}
+                data-node-type="{{ node.node_type }}"
+                data-node-id="{{ node.id }}"
+                data-code-type="{{ node.code_type }}"
+                data-agency-shop="{{ node.agency_shop }}"
+                style="border-left-color: {{ node.color }};">
+                <strong>{{ node.title }}</strong>
+            </a>
+            {% else %}
+            <a
+                href="{{ node.edit_url }}"
+                class="pilot-code-node pilot-shop-node-preview"
+                {% if can_manage_unit %}draggable="true"{% endif %}
+                data-node-type="{{ node.node_type }}"
+                data-node-id="{{ node.id }}"
+                data-code-type="{{ node.code_type }}"
+                data-node-color="{{ node.color }}"
+                style="border-left-color: {{ node.color }};">
+                <strong>{{ node.title }}</strong>
+            </a>
+            {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>

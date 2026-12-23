@@ -1,0 +1,97 @@
+.events-page .working-schedule-table th,
+.events-page .working-schedule-table td {
+    padding: 1px 3px;
+    font-size: 12px;
+    line-height: 1.15;
+}
+.events-page .working-schedule-table th { padding: 4px 3px; font-size: 10px; }
+.events-page.working-flight-schedule-page .working-schedule-table { min-width: 2116px; }
+.working-flight-schedule-page .working-schedule-table col[data-field="clearance"],
+.working-flight-schedule-page .working-schedule-table col[data-field="scl"] { width: 7rem; }
+.working-flight-schedule-page .working-schedule-table col[data-field="range"],
+.working-flight-schedule-page .working-schedule-table col[data-field="note_references"],
+.working-flight-schedule-page .working-schedule-table col[data-field="madl"],
+.working-flight-schedule-page .working-schedule-table col[data-field="l16"] { width: 3.5rem; }
+.events-page .working-schedule-cell { height: 28px; white-space: normal; }
+.working-schedule-cell-content {
+    background: transparent !important;
+    box-sizing: border-box;
+    color: inherit;
+    height: 24px;
+    min-width: 0;
+    outline: none;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    padding: 4px 2px;
+    scrollbar-width: thin;
+    text-align: center;
+    white-space: pre-wrap;
+}
+.working-schedule-cell-content:focus-visible { box-shadow: inset 0 0 0 1px #f0c04c; }
+.events-page .working-schedule-cell:focus-within { box-shadow: inset 0 0 0 1px #f0c04c; }
+.events-page .working-aircraft-select {
+    font-size: 11px;
+    height: 24px;
+    min-height: 24px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+}
+.events-page .working-completion-button { width: 22px; height: 22px; font-size: 12px; }
+
+.working-schedule-footer {
+    background: var(--bat-theme-panel-soft, #171717) !important;
+    color: var(--bat-theme-text, #eee);
+    border-top: 1px solid var(--bat-theme-border-soft, #555);
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(280px, 1.2fr) minmax(300px, 1.3fr);
+    margin-top: 12px;
+}
+.working-schedule-footer > div { min-width: 0; }
+.working-footer-fields { display: grid; }
+.working-footer-condition-fields { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.working-footer-performance-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.working-schedule-footer .working-schedule-cell {
+    background: transparent !important;
+    color: inherit;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+}
+.working-schedule-footer .working-schedule-cell-content { font-size: 12px; line-height: 1.15; }
+.working-footer-field, .working-footer-notes {
+    border: 1px solid var(--bat-theme-border-soft, #555);
+    min-width: 0;
+}
+.working-footer-field > strong, .working-footer-notes > strong {
+    color: var(--bat-theme-accent, #f0c04c);
+    display: block;
+    font-size: 10px;
+    line-height: 1.3;
+    min-height: 20px;
+    overflow-wrap: anywhere;
+    padding: 3px;
+    text-align: center;
+}
+.working-footer-wide-field { grid-column: span 2; }
+.working-footer-aircraft { align-self: start; }
+.working-footer-notes .working-schedule-cell-content { height: 64px; text-align: left; }
+.working-grouped-flight-notes { max-height: 120px; overflow: auto; overflow-wrap: anywhere; padding: 6px; font-size: 12px; line-height: 1.3; }
+.working-footer-flight-notes .working-schedule-cell-content,
+.working-footer-range-notes .working-schedule-cell-content { height: 120px; }
+.working-footer-aircraft-table { border-collapse: collapse; table-layout: fixed; width: 100%; }
+.working-footer-aircraft-table th, .working-footer-aircraft-table td {
+    border: 1px solid var(--bat-theme-border-soft, #555);
+    font-size: 10px;
+    padding: 0;
+    text-align: center;
+}
+.working-footer-aircraft-table th { height: 22px; }
+@media (max-width: 1000px) {
+    .working-schedule-footer { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .working-footer-aircraft { grid-column: 1 / -1; }
+}
+@media (max-width: 600px) {
+    .working-schedule-footer { grid-template-columns: minmax(0, 1fr); }
+    .working-footer-flight-notes .working-schedule-cell-content,
+    .working-footer-range-notes .working-schedule-cell-content { height: 96px; }
+}

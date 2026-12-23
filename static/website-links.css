@@ -1,0 +1,138 @@
+.website-links-page .events-content {
+    margin-top: 0;
+    padding-top: 1.5rem;
+}
+
+.website-links-layout {
+    display: grid;
+    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.website-links-layout-editable {
+    grid-template-columns: minmax(0, 1fr) 320px;
+}
+
+.website-link-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.website-link-category + .website-link-category {
+    margin-top: 1.75rem;
+}
+
+.website-link-category h2 {
+    border-bottom: 2px solid var(--bat-theme-accent, #f0c04c);
+    color: var(--bat-theme-accent, #f0c04c);
+    font-size: 1rem;
+    font-weight: 700;
+    margin: 0;
+    overflow-wrap: anywhere;
+    padding-bottom: 0.5rem;
+}
+
+.website-link-row {
+    align-items: center;
+    border-bottom: 1px solid var(--bat-theme-border-soft, #454545);
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 0;
+}
+
+.website-link-main {
+    flex: 1;
+    min-width: 0;
+}
+
+.website-link-title {
+    align-items: baseline;
+    color: var(--bat-theme-text, #fff);
+    display: inline-flex;
+    font-size: 1.05rem;
+    font-weight: 700;
+    gap: 0.6rem;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    text-decoration: none;
+}
+
+.website-link-title:hover,
+.website-link-title:focus-visible {
+    color: var(--bat-theme-accent, #f0c04c);
+    text-decoration: underline;
+}
+
+.website-link-title i {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+}
+
+.website-link-title span {
+    min-width: 0;
+}
+
+.website-link-url {
+    color: var(--bat-theme-muted, #c4c8cd);
+    display: block;
+    font-size: 0.85rem;
+    margin-top: 0.3rem;
+    overflow-wrap: anywhere;
+}
+
+.website-link-actions,
+.website-link-form-actions {
+    align-items: center;
+    display: flex;
+    flex-shrink: 0;
+    gap: 0.5rem;
+}
+
+.website-link-action {
+    align-items: center;
+    display: inline-flex;
+    height: 36px;
+    justify-content: center;
+    padding: 0;
+    width: 36px;
+}
+
+.website-link-editor {
+    border-left: 1px solid var(--bat-theme-border-soft, #454545);
+    min-width: 0;
+    padding-left: 1.5rem;
+}
+
+.website-link-editor h2 {
+    color: var(--bat-theme-text, #fff);
+    font-size: 1.2rem;
+    margin: 0 0 1rem;
+}
+
+.website-links-page #websiteLinkEditor .form-control {
+    background: #fff !important;
+    color: #000 !important;
+}
+
+.website-links-page #websiteLinkEditor .text-danger {
+    color: #ff9494 !important;
+}
+
+.website-links-empty {
+    color: var(--bat-theme-muted, #c4c8cd);
+    padding: 1rem 0;
+}
+
+@media (max-width: 767px) {
+    .website-links-layout-editable {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .website-link-editor {
+        border-left: 0;
+        border-top: 1px solid var(--bat-theme-border-soft, #454545);
+        padding: 1.25rem 0 0;
+    }
+}

@@ -1,0 +1,413 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'mx-node-editor.css' %}?v=3">{% endblock extra_css %}
+
+{% block content %}
+<div class="events-page maintenance-control-page maintenance-month-page">
+    <section class="events-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">Monthly MX Action Plan</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <div class="maintenance-availability-tally maintenance-availability-tally-hero" aria-label="Aircraft availability">
+                        <span><i class="mx-legend-box mx-legend-good"></i> PMC {{ maintenance_aircraft_tally.pmc }}</span>
+                        <span><i class="mx-legend-box mx-legend-standby"></i> FMC {{ maintenance_aircraft_tally.fmc }}</span>
+                        <strong>Flyable {{ maintenance_aircraft_tally.flyable }}</strong>
+                    </div>
+                    <a href="{{ back_to_schedule_url }}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-arrow-left"></i> Back to MX Schedule
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-fluid events-content maintenance-control-content pb-5">
+        <div class="maintenance-control-view-tabs">
+            <a href="{{ maintenance_month_url }}" class="maintenance-control-view-btn active">
+                <i class="fas fa-calendar-week"></i> Monthly MX Plan
+            </a>
+            <a href="{{ maintenance_control_url }}" class="maintenance-control-view-btn">
+                <i class="fas fa-calendar-alt"></i> MX Schedule
+            </a>
+            <a href="{{ maintenance_parking_url }}" class="maintenance-control-view-btn">
+                <i class="fas fa-map-marked-alt"></i> Parking Plan
+            </a>
+            <a href="{{ maintenance_status_url }}" class="maintenance-control-view-btn">
+                <i class="fas fa-clipboard-check"></i> Status Board
+            </a>
+        </div>
+
+        <section class="maintenance-control-built-board mx-month-board">
+            <div class="events-month-toolbar mx-month-toolbar">
+                <a href="{% url 'events:maintenance-month' %}?month={{ previous_month }}" class="btn btn-sm btn-outline-dark">
+                    <i class="fas fa-chevron-left"></i>
+                </a>
+                <h2>{{ month_label }}</h2>
+                <a href="{% url 'events:maintenance-month' %}?month={{ next_month }}" class="btn btn-sm btn-outline-dark">
+                    <i class="fas fa-chevron-right"></i>
+                </a>
+            </div>
+
+            <div class="mx-month-scheduler-shell {% if not can_edit_maintenance %}mx-month-scheduler-shell-view-only{% endif %}"
+                 data-month-drop-url="{{ maintenance_plan_drop_url }}"
+                 data-month-delete-url="{{ maintenance_plan_delete_url }}"
+                 data-month-update-url="{{ maintenance_plan_update_url }}"
+                 data-can-edit="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                 data-csrf="{{ csrf_token }}"
+                 data-default-start-time="08:00">
+                {% if can_edit_maintenance %}
+                <aside class="mx-month-readiness-panel">
+                    <div class="mx-plan-panel-title">
+                        <span>Readiness Markers</span>
+                    </div>
+                    <label class="mx-month-aircraft-picker">
+                        Aircraft
+                        <select id="mxMonthAircraftSelect" class="form-select form-select-sm">
+                            {% for aircraft in maintenance_aircraft %}
+                            <option value="{{ aircraft.id }}">{{ aircraft.side }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+                    <label class="mx-month-aircraft-picker">
+                        Start Time
+                        <input id="mxMonthStartTime" class="form-control form-control-sm" type="time" value="08:00">
+                    </label>
+                    <div class="mx-plan-node-list">
+                        {% for readiness_node in maintenance_readiness_templates %}
+                        <div class="mx-plan-template-node mx-plan-readiness-template-node mx-month-readiness-template"
+                             data-readiness-key="{{ readiness_node.key }}"
+                             data-title="{{ readiness_node.title }}"
+                             data-duration="{{ readiness_node.default_duration_minutes }}"
+                             data-color="{{ readiness_node.color }}"
+                             draggable="true"
+                             style="--mx-plan-node-color: {{ readiness_node.color }};">
+                            <strong>{{ readiness_node.title }}</strong>
+                            <small>{{ readiness_node.notes }}</small>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </aside>
+                {% endif %}
+
+                <div class="mx-month-calendar-area">
+                    <div class="events-month-weekdays mx-month-weekdays">
+                        <span>Mon</span>
+                        <span>Tue</span>
+                        <span>Wed</span>
+                        <span>Thu</span>
+                        <span>Fri</span>
+                        <span>Sat</span>
+                        <span>Sun</span>
+                    </div>
+
+                    <div class="events-month-grid mx-month-grid">
+                        {% for week in calendar_weeks %}
+                        {% for day in week %}
+                        <article class="events-month-day mx-month-day {% if not day.is_current_month %}events-month-muted{% endif %} {% if day.is_today %}events-month-today{% endif %}"
+                                 data-plan-date="{{ day.date|date:'Y-m-d' }}"
+                                 data-day-url="{{ day.url }}">
+                            <div class="events-month-day-top">
+                                <a href="{{ day.url }}" class="events-month-day-number" style="color: #050505 !important;" title="Open MX schedule for {{ day.date|date:'d M Y' }}" aria-label="Open MX schedule for {{ day.date|date:'d M Y' }}">
+                                    <span class="events-month-day-number-text" style="color: #050505 !important;">{{ day.day_number }}</span>
+                                </a>
+                            </div>
+                            <div class="mx-month-node-list">
+                                {% for node in day.nodes %}
+                                <div class="mx-month-node {% if node.is_readiness %}mx-month-readiness-node{% endif %}"
+                                     data-node-id="{{ node.id }}"
+                                     data-aircraft-id="{{ node.aircraft_id }}"
+                                     data-start-time="{{ node.start_value }}"
+                                     data-end-time="{{ node.end_value }}"
+                                     data-plan-date="{{ node.plan_date }}"
+                                     data-end-date="{{ node.end_date }}"
+                                     data-title="{{ node.title }}"
+                                     data-aircraft="{{ node.aircraft }}"
+                                     data-notes="{{ node.notes }}"
+                                     data-readiness-node="{% if node.is_readiness %}true{% else %}false{% endif %}"
+                                     draggable="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                                     style="border-left-color: {{ node.color }};"
+                                     title="{{ node.aircraft }} {{ node.time }}">
+                                    <a href="{{ day.url }}" class="mx-month-node-link">
+                                        <strong>{{ node.title }}</strong>
+                                        <span>{{ node.aircraft }} | {{ node.time }}</span>
+                                    </a>
+                                    {% if can_edit_maintenance %}
+                                    <button type="button" class="mx-month-node-delete" data-node-id="{{ node.id }}" title="Delete {{ node.title }}" aria-label="Delete {{ node.title }}">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                    {% if not node.is_readiness and node.is_end_day %}
+                                    <button type="button" class="mx-month-node-resize" draggable="false" title="Extend maintenance dates" aria-label="Extend {{ node.title }} dates"><i class="fas fa-grip-lines-vertical" aria-hidden="true"></i></button>
+                                    {% endif %}
+                                    {% endif %}
+                                </div>
+                                {% empty %}
+                                <span class="events-month-empty-day">No MX actions</span>
+                                {% endfor %}
+                            </div>
+                        </article>
+                        {% endfor %}
+                        {% endfor %}
+                    </div>
+                </div>
+                {% if can_edit_maintenance %}
+                <aside class="pilot-node-detail-panel mx-month-detail-panel">
+                    <span>Selected MX Node</span>
+                    {% include 'events/partials/mx_node_editor.html' %}
+                </aside>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+{% if can_edit_maintenance %}
+<script>
+(function () {
+    const shell = document.querySelector('.mx-month-scheduler-shell[data-can-edit="true"]');
+    if (!shell) {
+        return;
+    }
+
+    const dropUrl = shell.dataset.monthDropUrl;
+    const deleteUrl = shell.dataset.monthDeleteUrl;
+    const csrfToken = shell.dataset.csrf;
+    const defaultStartTime = shell.dataset.defaultStartTime || '08:00';
+    const aircraftSelect = document.getElementById('mxMonthAircraftSelect');
+    const startTimeInput = document.getElementById('mxMonthStartTime');
+    let dragPayload = null;
+
+    function postForm(url, values) {
+        const body = new URLSearchParams();
+        Object.keys(values).forEach(function (key) {
+            if (values[key] !== undefined && values[key] !== null) {
+                body.append(key, values[key]);
+            }
+        });
+        return fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken,
+            },
+            body: body,
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok) {
+                    throw new Error(data.error || 'Unable to save MX marker.');
+                }
+                return data;
+            });
+        });
+    }
+
+    function formatPlanTime(value) {
+        const match = String(value || '').match(/^(\d{1,2}):?(\d{2})/);
+        if (!match) {
+            return '';
+        }
+        return match[1].padStart(2, '0') + match[2];
+    }
+
+    function createMonthNode(node, dayUrl) {
+        const item = document.createElement('div');
+        item.className = node.is_readiness ? 'mx-month-node mx-month-readiness-node' : 'mx-month-node';
+        item.dataset.nodeId = node.id;
+        item.dataset.aircraftId = node.aircraft_id;
+        item.dataset.startTime = node.start_value || defaultStartTime;
+        item.draggable = true;
+        item.style.borderLeftColor = node.color || '#f0c04c';
+        const timeLabel = node.is_readiness
+            ? formatPlanTime(node.start_value)
+            : formatPlanTime(node.start_value) + '-' + formatPlanTime(node.end_value);
+        item.title = (node.aircraft || '') + ' ' + timeLabel;
+
+        const link = document.createElement('a');
+        link.href = dayUrl || '#';
+        link.className = 'mx-month-node-link';
+
+        const title = document.createElement('strong');
+        title.textContent = node.title || 'MX Node';
+        link.appendChild(title);
+
+        const details = document.createElement('span');
+        details.textContent = (node.aircraft || 'Aircraft') + ' | ' + timeLabel;
+        link.appendChild(details);
+        item.appendChild(link);
+
+        if (deleteUrl) {
+            const deleteButton = document.createElement('button');
+            deleteButton.type = 'button';
+            deleteButton.className = 'mx-month-node-delete';
+            deleteButton.dataset.nodeId = node.id;
+            deleteButton.title = 'Delete ' + (node.title || 'MX Node');
+            deleteButton.setAttribute('aria-label', deleteButton.title);
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-trash';
+            deleteButton.appendChild(icon);
+            item.appendChild(deleteButton);
+        }
+
+        return item;
+    }
+
+    function ensureMonthDayEmptyState(list) {
+        if (!list) {
+            return;
+        }
+        const nodes = list.querySelectorAll('.mx-month-node[data-node-id]');
+        const emptyMessages = Array.from(list.querySelectorAll('.events-month-empty-day'));
+        if (nodes.length) {
+            emptyMessages.forEach(function (empty) {
+                empty.remove();
+            });
+            return;
+        }
+        emptyMessages.slice(1).forEach(function (empty) {
+            empty.remove();
+        });
+        if (!emptyMessages.length) {
+            const empty = document.createElement('span');
+            empty.className = 'events-month-empty-day';
+            empty.textContent = 'No MX actions';
+            list.appendChild(empty);
+        }
+    }
+
+    function placeMonthNode(day, node) {
+        const list = day.querySelector('.mx-month-node-list');
+        if (!list) {
+            return;
+        }
+        const previousLists = [];
+        shell.querySelectorAll('.mx-month-node[data-node-id="' + node.id + '"]').forEach(function (existing) {
+            const previousList = existing.closest('.mx-month-node-list');
+            if (previousList && previousList !== list) {
+                previousLists.push(previousList);
+            }
+            existing.remove();
+        });
+        list.querySelectorAll('.events-month-empty-day').forEach(function (empty) {
+            empty.remove();
+        });
+        list.appendChild(createMonthNode(node, day.dataset.dayUrl));
+        previousLists.forEach(ensureMonthDayEmptyState);
+        ensureMonthDayEmptyState(list);
+    }
+
+    function readPayload(event) {
+        try {
+            return JSON.parse(event.dataTransfer.getData('application/json') || '');
+        } catch (error) {
+            return dragPayload;
+        }
+    }
+
+    shell.addEventListener('dragstart', function (event) {
+        if (document.body.classList.contains('mx-month-resize-active') || event.target.closest('.mx-month-node-resize')) {
+            event.preventDefault();
+            return;
+        }
+        const readiness = event.target.closest('.mx-month-readiness-template');
+        const node = event.target.closest('.mx-month-node[data-node-id]');
+        if (readiness) {
+            dragPayload = {
+                type: 'readiness',
+                readinessKey: readiness.dataset.readinessKey,
+            };
+        } else if (node) {
+            dragPayload = {
+                type: 'node',
+                nodeId: node.dataset.nodeId,
+                aircraftId: node.dataset.aircraftId,
+                startTime: node.dataset.startTime || defaultStartTime,
+            };
+        } else {
+            return;
+        }
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('application/json', JSON.stringify(dragPayload));
+    });
+
+    shell.addEventListener('click', function (event) {
+        const deleteButton = event.target.closest('.mx-month-node-delete[data-node-id]');
+        if (!deleteButton) {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const node = deleteButton.closest('.mx-month-node[data-node-id]');
+        const list = node ? node.closest('.mx-month-node-list') : null;
+        postForm(deleteUrl, {
+            node_id: deleteButton.dataset.nodeId,
+        }).then(function () {
+            window.location.reload();
+        }).catch(function (error) {
+            window.alert(error.message);
+        });
+    });
+
+    shell.addEventListener('dragend', function () {
+        shell.querySelectorAll('.mx-month-day-drop-target').forEach(function (day) {
+            day.classList.remove('mx-month-day-drop-target');
+        });
+        dragPayload = null;
+    });
+
+    shell.addEventListener('dragover', function (event) {
+        const day = event.target.closest('.mx-month-day');
+        if (!day || !dragPayload) {
+            return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        shell.querySelectorAll('.mx-month-day-drop-target').forEach(function (target) {
+            if (target !== day) {
+                target.classList.remove('mx-month-day-drop-target');
+            }
+        });
+        day.classList.add('mx-month-day-drop-target');
+    });
+
+    shell.addEventListener('dragleave', function (event) {
+        const day = event.target.closest('.mx-month-day');
+        if (day && !day.contains(event.relatedTarget)) {
+            day.classList.remove('mx-month-day-drop-target');
+        }
+    });
+
+    shell.addEventListener('drop', function (event) {
+        const day = event.target.closest('.mx-month-day');
+        const payload = readPayload(event);
+        if (!day || !payload) {
+            return;
+        }
+        event.preventDefault();
+        day.classList.remove('mx-month-day-drop-target');
+
+        const aircraftId = payload.aircraftId || (aircraftSelect ? aircraftSelect.value : '');
+        if (!aircraftId) {
+            window.alert('Choose an aircraft before placing an FMC or PMC marker.');
+            return;
+        }
+
+        postForm(dropUrl, {
+            plan_date: day.dataset.planDate,
+            aircraft_id: aircraftId,
+            start_time: payload.type === 'readiness'
+                ? (startTimeInput ? startTimeInput.value : defaultStartTime)
+                : (payload.startTime || defaultStartTime),
+            readiness_key: payload.readinessKey,
+            node_id: payload.nodeId,
+        }).then(function (data) {
+            window.location.reload();
+        }).catch(function (error) {
+            window.alert(error.message);
+        });
+    });
+})();
+</script>
+{% endif %}
+<script src="{% static 'js/mx-node-editor.js' %}?v=2" defer></script>
+{% endblock content %}

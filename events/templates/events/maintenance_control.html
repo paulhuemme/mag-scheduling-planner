@@ -1,0 +1,1963 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'mx-node-editor.css' %}?v=5">{% endblock extra_css %}
+{% load static %}
+
+{% block content %}
+<div class="events-page maintenance-control-page">
+    <section class="events-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">Maintenance Control</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{{ back_to_schedule_url }}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-arrow-left"></i> Back to Weekly
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-fluid events-content maintenance-control-content pb-5">
+        <div class="maintenance-control-layout {% if maintenance_view_mode != 'status' %}maintenance-control-layout-full{% endif %}">
+            {% if maintenance_view_mode == 'status' %}
+            <button type="button" class="maintenance-sidebar-restore" data-maintenance-sidebar-restore hidden aria-label="Show aircraft list">
+                <i class="fas fa-chevron-right"></i>
+                <span>Aircraft</span>
+            </button>
+            <aside class="mx-aircraft-roster-panel" id="mx-aircraft-roster">
+                <div class="maintenance-control-panel-header mx-aircraft-roster-header">
+                    <div>
+                        <span>Aircraft</span>
+                        <h2>Aircraft List</h2>
+                    </div>
+                    <button type="button" class="maintenance-sidebar-collapse" data-maintenance-sidebar-toggle aria-label="Hide aircraft list" aria-expanded="true">
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                </div>
+
+                {% if can_edit_maintenance %}
+                <form method="post" action="{{ maintenance_aircraft_add_url }}" class="mx-aircraft-add-form">
+                    {% csrf_token %}
+                    <strong>Add Aircraft</strong>
+                    {% if maintenance_aircraft_form_errors %}
+                    <div class="mx-aircraft-form-errors">
+                        {% for error in maintenance_aircraft_form_errors %}
+                            <small>{{ error }}</small>
+                        {% endfor %}
+                    </div>
+                    {% endif %}
+                    <label>
+                        Side Number
+                        <input type="text" name="side_number" class="form-control form-control-sm" value="{{ maintenance_aircraft_form_data.side_number }}" required>
+                    </label>
+                    <label>
+                        BUNO
+                        <input type="text" name="buno" class="form-control form-control-sm" value="{{ maintenance_aircraft_form_data.buno }}">
+                    </label>
+                    <label>
+                        Notes
+                        <textarea name="notes" class="form-control form-control-sm" rows="3">{{ maintenance_aircraft_form_data.notes }}</textarea>
+                    </label>
+                    <button type="submit" class="btn btn-sm btn-warning events-add-btn">
+                        <i class="fas fa-plus"></i> Add Aircraft
+                    </button>
+                </form>
+                {% endif %}
+
+                <div class="mx-aircraft-list">
+                    {% for aircraft in maintenance_aircraft %}
+                    <div class="mx-aircraft-list-card mx-parking-aircraft-{{ aircraft.state }}"
+                         style="--mx-category-color: {{ aircraft.state_color }};"
+                         data-aircraft-id="{{ aircraft.id }}"
+                         data-aircraft-side="{{ aircraft.side }}"
+                         data-aircraft-state="{{ aircraft.state }}"
+                         data-aircraft-buno="{{ aircraft.buno }}"
+                         data-aircraft-loadout="{{ aircraft.loadout }}"
+                         draggable="{% if can_edit_maintenance and aircraft.aircraft_id %}true{% else %}false{% endif %}">
+                        <i class="fas fa-fighter-jet"></i>
+                        <div>
+                            <strong>{{ aircraft.side }}</strong>
+                            {% if aircraft.buno %}<small>{{ aircraft.buno }}</small>{% endif %}
+                        </div>
+                        <em class="mx-aircraft-list-location">{{ aircraft.location_label }}</em>
+                    </div>
+                    {% empty %}
+                    <small class="mx-aircraft-category-empty">No aircraft</small>
+                    {% endfor %}
+                </div>
+            </aside>
+            {% endif %}
+
+            <div class="maintenance-control-main">
+                <div class="maintenance-control-view-tabs">
+                    <a href="{{ maintenance_month_url }}" class="maintenance-control-view-btn">
+                        <i class="fas fa-calendar-week"></i> Monthly MX Plan
+                    </a>
+                    <a href="{{ maintenance_control_url }}" class="maintenance-control-view-btn {% if maintenance_view_mode == 'schedule' %}active{% endif %}">
+                        <i class="fas fa-calendar-alt"></i> MX Schedule
+                    </a>
+                    <a href="{{ maintenance_parking_url }}" class="maintenance-control-view-btn {% if maintenance_view_mode == 'parking' %}active{% endif %}">
+                        <i class="fas fa-map-marked-alt"></i> Parking Plan
+                    </a>
+                    <a href="{{ maintenance_status_url }}" class="maintenance-control-view-btn {% if maintenance_view_mode == 'status' %}active{% endif %}">
+                        <i class="fas fa-clipboard-check"></i> Status Board
+                    </a>
+                </div>
+                {% if maintenance_view_mode == 'status' %}
+                <div class="maintenance-status-date-nav">
+                    <a href="{% url 'events:maintenance-status-board' %}?week={{ maintenance_previous_date }}" class="maintenance-status-date-btn">
+                        <i class="fas fa-chevron-left"></i> <span>Previous Day</span>
+                    </a>
+                    <div>
+                        <strong>{{ selected_day_label }}</strong>
+                        <span>Daily status boards copy forward at 1700 JST and older boards are kept for history.</span>
+                    </div>
+                    <a href="{% url 'events:maintenance-status-board' %}?week={{ maintenance_next_date }}" class="maintenance-status-date-btn">
+                        <span>Next Day</span> <i class="fas fa-chevron-right"></i>
+                    </a>
+                </div>
+                {% endif %}
+
+                {% if maintenance_view_mode == 'schedule' %}
+                <nav class="pilot-week-tabs mx-week-tabs" aria-label="Maintenance week days">
+                    <a href="{% url 'events:maintenance-control' %}?week={{ maintenance_previous_week }}" class="pilot-week-tab pilot-week-tab-arrow">
+                        <i class="fas fa-chevron-left"></i>
+                    </a>
+                    {% for day in maintenance_week_days %}
+                    <a href="{{ day.url }}" class="pilot-week-tab {% if day.active %}active{% endif %}">
+                        <strong>{{ day.label }}</strong>
+                        <span>{{ day.short_date }}</span>
+                    </a>
+                    {% endfor %}
+                    <a href="{% url 'events:maintenance-control' %}?week={{ maintenance_next_week }}" class="pilot-week-tab pilot-week-tab-arrow">
+                        <i class="fas fa-chevron-right"></i>
+                    </a>
+                </nav>
+                <section class="pilot-schedule-dashboard mx-plan-board mx-flight-style-dashboard mb-5"
+                         aria-label="Aircraft maintenance plan calendar"
+                         style="--schedule-slots: {{ maintenance_plan_slot_count }}; --schedule-slot-width: 34px; --schedule-board-pixel-width: calc({{ maintenance_plan_slot_count }} * 34px);">
+                    <div class="pilot-schedule-topbar">
+                        <div class="pilot-schedule-title">
+                            <div class="pilot-schedule-title-copy">
+                                <span>Aircraft MX Plan</span>
+                                <h2 class="planner-page-title">Maintenance Scheduling Dashboard</h2>
+                            </div>
+                            {% include 'landing/partials/time_hack_clock.html' %}
+                        </div>
+                        <div class="pilot-schedule-admin-links">
+                            <span class="mx-plan-date-pill">{{ selected_day_label }}</span>
+                        </div>
+                    </div>
+
+                    <div class="pilot-schedule-shell mx-plan-layout mx-plan-shell"
+                         id="mxPlanScheduleShell"
+                         data-plan-drop-url="{{ maintenance_plan_drop_url }}"
+                         data-plan-resize-url="{{ maintenance_plan_resize_url }}"
+                         data-plan-delete-url="{{ maintenance_plan_delete_url }}"
+                         data-plan-date="{{ selected_date_iso }}"
+                         data-can-edit="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                         data-csrf="{{ csrf_token }}">
+                        <button
+                            type="button"
+                            class="pilot-sidebar-toggle pilot-sidebar-toggle-left"
+                            id="mxPlanLeftSidebarToggle"
+                            aria-controls="mxPlanNodePanel"
+                            aria-expanded="true"
+                            data-hide-title="Hide Aircraft List and Nodes"
+                            data-show-title="Show Aircraft List and Nodes"
+                            title="Hide Aircraft List and Nodes">
+                            <i class="fas fa-chevron-left" aria-hidden="true"></i>
+                            <span>Nodes</span>
+                        </button>
+                        <button
+                            type="button"
+                            class="pilot-sidebar-toggle pilot-sidebar-toggle-right"
+                            id="mxPlanRightSidebarToggle"
+                            aria-controls="mxPlanDetailPanel"
+                            aria-expanded="true"
+                            data-hide-title="Hide Selected Node"
+                            data-show-title="Show Selected Node"
+                            title="Hide Selected Node">
+                            <span>Selected</span>
+                            <i class="fas fa-chevron-right" aria-hidden="true"></i>
+                        </button>
+
+                        <aside class="pilot-daily-summary mx-plan-node-panel" id="mxPlanNodePanel">
+                            <h3>MX Dashboard</h3>
+                            <div class="pilot-summary-section mx-plan-node-section mx-plan-aircraft-roster-section">
+                                <div class="pilot-summary-heading">
+                                    <span><i class="fas fa-fighter-jet"></i> Aircraft List</span>
+                                    {% if can_edit_maintenance %}
+                                    <a href="{{ maintenance_status_url }}" class="pilot-summary-add pilot-summary-add-icon" title="Edit aircraft on status board" aria-label="Edit aircraft on status board">
+                                        <i class="fas fa-clipboard-list"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                                <div class="pilot-node-list mx-plan-aircraft-roster-list">
+                                    {% for aircraft in maintenance_aircraft %}
+                                    <div class="pilot-node mx-plan-aircraft-roster-node"
+                                         style="--mx-aircraft-state-color: {{ aircraft.state_color }};">
+                                        <span class="pilot-color-dot"></span>
+                                        <span class="pilot-node-main">
+                                            <strong>{{ aircraft.side }}</strong>
+                                        </span>
+                                    </div>
+                                    {% empty %}
+                                    <div class="mx-plan-empty mx-plan-aircraft-roster-empty">
+                                        <strong>No aircraft listed</strong>
+                                        {% if can_edit_maintenance %}
+                                        <a href="{{ maintenance_status_url }}">Add aircraft on the status board</a>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                            <div class="pilot-summary-section mx-plan-node-section">
+                                <div class="pilot-summary-heading">
+                                    <span><i class="fas fa-tools"></i> Aircraft Repair Nodes</span>
+                                    {% if can_edit_maintenance %}
+                                    <a href="{{ maintenance_mx_nodes_url }}" class="pilot-summary-add pilot-summary-add-icon" title="Edit aircraft maintenance nodes" aria-label="Edit aircraft maintenance nodes">
+                                        <i class="fas fa-tools"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                                <div class="pilot-code-list mx-plan-node-list">
+                                    {% if maintenance_readiness_templates %}
+                                    <div class="mx-plan-panel-subtitle">Readiness Markers</div>
+                                    {% for readiness_node in maintenance_readiness_templates %}
+                                    <div class="pilot-code-node mx-plan-template-node mx-plan-readiness-template-node"
+                                         data-readiness-key="{{ readiness_node.key }}"
+                                         data-title="{{ readiness_node.title }}"
+                                         data-duration="{{ readiness_node.default_duration_minutes }}"
+                                         data-color="{{ readiness_node.color }}"
+                                         draggable="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                                         style="--mx-plan-node-color: {{ readiness_node.color }}; border-left-color: {{ readiness_node.color }};">
+                                        <strong>{{ readiness_node.title }}</strong>
+                                        <small>{{ readiness_node.notes }}</small>
+                                    </div>
+                                    {% endfor %}
+                                    {% endif %}
+                                    <div class="pilot-code-node mx-plan-template-node" data-node-kind="notes"
+                                         draggable="{% if can_edit_maintenance %}true{% else %}false{% endif %}">
+                                        <strong><i class="far fa-sticky-note" aria-hidden="true"></i> Notes</strong>
+                                    </div>
+                                    {% for group in maintenance_mx_template_groups %}
+                                    <details class="mx-plan-category" open>
+                                    <summary class="mx-plan-panel-subtitle">{{ group.name }}</summary>
+                                    {% for template in group.templates %}
+                                    <div class="pilot-code-node mx-plan-template-node"
+                                         data-template-id="{{ template.id }}"
+                                         data-title="{{ template.title }}"
+                                         data-duration="{{ template.default_duration_minutes }}"
+                                         data-color="{{ template.color }}"
+                                         draggable="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                                         style="--mx-plan-node-color: {{ template.color }}; border-left-color: {{ template.color }};">
+                                        <strong>{{ template.title }}</strong>
+                                        {% if template.notes %}
+                                        <small>{{ template.notes|truncatechars:60 }}</small>
+                                        {% endif %}
+                                    </div>
+                                    {% empty %}
+                                    {% if can_edit_maintenance %}<a href="{{ maintenance_mx_nodes_url }}">Add Node</a>{% endif %}
+                                    {% endfor %}
+                                    </details>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </aside>
+
+                        <main class="pilot-schedule-board mx-plan-schedule-board" id="mxPlanScheduleBoard">
+                            <div class="pilot-schedule-view-toolbar" aria-label="Maintenance schedule view controls">
+                                <div class="pilot-schedule-zoom-controls">
+                                    <button type="button" class="btn btn-sm btn-outline-dark" id="mxPlanZoomOutButton">
+                                        <i class="fas fa-search-minus"></i> Zoom Out
+                                    </button>
+                                    <span id="mxPlanZoomLevel">100%</span>
+                                    <button type="button" class="btn btn-sm btn-outline-dark" id="mxPlanZoomInButton">
+                                        <i class="fas fa-search-plus"></i> Zoom In
+                                    </button>
+                                </div>
+                                <small><i class="fas fa-arrows-alt"></i> Drag empty space to pan. Use the mouse wheel to zoom.</small>
+                                <button type="button" class="btn btn-sm btn-outline-dark" id="mxPlanZuluToggle">
+                                    <i class="far fa-clock"></i> Zulu
+                                </button>
+                            </div>
+                            <div class="pilot-timeline pilot-timeline-zulu pilot-timeline-zulu-popup d-none" id="mxPlanZuluTimeline" aria-label="Zulu times">
+                                {% for slot in maintenance_timeline %}
+                                <span data-timeline-slot data-time="{{ slot.value }}">{{ slot.zulu_label }}</span>
+                                {% endfor %}
+                            </div>
+                            <div class="pilot-timeline mx-plan-timebar">
+                                {% for slot in maintenance_timeline %}
+                                <span class="mx-plan-timecell {% if slot.time.minute == 0 %}mx-plan-timecell-hour{% endif %}" data-timeline-slot data-time="{{ slot.value }}">{{ slot.label }}</span>
+                                {% endfor %}
+                            </div>
+
+                            {% for row in maintenance_plan_rows %}
+                            <section class="pilot-schedule-lane mx-plan-aircraft-lane" data-mx-aircraft-lane="{{ row.aircraft.id }}">
+                                <button type="button"
+                                        class="pilot-lane-title pilot-lane-toggle mx-plan-aircraft-title mx-plan-aircraft-label-{{ row.aircraft.state }}"
+                                        data-lane-toggle="mx-aircraft-{{ row.aircraft.id }}"
+                                        aria-expanded="true"
+                                        style="--mx-aircraft-state-color: {{ row.aircraft.state_color }};">
+                                    <span>{{ row.aircraft.side }}</span>
+                                    <i class="fas fa-chevron-up" aria-hidden="true"></i>
+                                </button>
+                                <div class="pilot-lane-body" data-lane-body="mx-aircraft-{{ row.aircraft.id }}">
+                                    <div class="pilot-lane-grid mx-plan-row"
+                                         data-aircraft-id="{{ row.aircraft.id }}"
+                                         data-aircraft-side="{{ row.aircraft.side }}"
+                                         style="--lane-rows: {{ row.row_count }}; --mx-aircraft-state-color: {{ row.aircraft.state_color }}; --mx-plan-row-count: {{ row.row_count }};">
+                                        {% for slot in maintenance_timeline %}
+                                        <div class="pilot-schedule-cell mx-plan-cell" data-time="{{ slot.value }}" title="{{ row.aircraft.side }} {{ slot.label }}" style="grid-column: {{ forloop.counter }};"></div>
+                                        {% endfor %}
+                                        {% for node in row.nodes %}
+                                        <article class="pilot-schedule-block mx-plan-node {% if node.is_readiness %}mx-plan-readiness-node pilot-maintenance-readiness-block{% endif %}"
+                                                 data-node-id="{{ node.id }}"
+                                                 data-aircraft-id="{{ node.aircraft_id }}"
+                                                 data-aircraft="{{ row.aircraft.side }}"
+                                                 data-title="{{ node.title }}"
+                                                 data-notes="{{ node.notes }}"
+                                                 data-note-node="{% if node.is_note %}true{% else %}false{% endif %}"
+                                                 data-start-time="{{ node.start_value }}"
+                                                 data-plan-date="{{ node.plan_date }}"
+                                                 data-end-date="{{ node.end_date }}"
+                                                 data-multi-day="{% if node.is_multiday %}true{% else %}false{% endif %}"
+                                                 data-end-time="{{ node.end_value }}"
+                                                 data-start-label="{{ node.start_label }}"
+                                                 data-end-label="{{ node.end_label }}"
+                                                 data-readiness-node="{% if node.is_readiness %}true{% else %}false{% endif %}"
+                                                 data-stack-row="{{ node.stack_row|default:1 }}"
+                                                 draggable="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                                                 style="grid-column: {{ node.start_index }} / span {{ node.span }}; grid-row: {{ node.stack_row|default:1 }}; --mx-plan-node-color: {{ node.color }}; background: {{ node.color }};">
+                                            <strong><span>{% if node.is_note and node.notes %}{{ node.notes }}{% else %}{{ node.title }}{% endif %}</span></strong>
+                                            <small data-mx-plan-time-label hidden>{{ node.start_label }}-{{ node.end_label }}</small>
+                                            {% if can_edit_maintenance %}
+                                            <button type="button" class="pilot-schedule-node-delete mx-plan-node-delete" aria-label="Delete {{ node.title }}">
+                                                <i class="fas fa-times"></i>
+                                            </button>
+                                            {% if not node.is_readiness and node.is_end_day %}
+                                            <button type="button" class="pilot-schedule-resize-handle mx-plan-node-resize" aria-label="Resize {{ node.title }}" title="Drag to change end time"></button>
+                                            {% endif %}
+                                            {% endif %}
+                                        </article>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </section>
+                            {% empty %}
+                            <section class="pilot-schedule-lane mx-plan-aircraft-lane">
+                                <div class="pilot-lane-title">Aircraft</div>
+                                <div class="pilot-lane-body">
+                                    <div class="pilot-lane-grid mx-plan-empty-grid" style="--lane-rows: 2;">
+                                        <p class="mx-plan-empty-message">Add aircraft on the Status Board to build the MX schedule.</p>
+                                    </div>
+                                </div>
+                            </section>
+                            {% endfor %}
+                        </main>
+
+                        <aside class="pilot-node-detail-panel mx-plan-detail-panel" id="mxPlanDetailPanel" aria-live="polite">
+                            <span>Selected MX Node</span>
+                            <h3 id="mxPlanDetailTitle">Select a node</h3>
+                            <p id="mxPlanDetailText">Click an aircraft maintenance node to see its details here.</p>
+                            <dl>
+                                <div>
+                                    <dt>Time</dt>
+                                    <dd id="mxPlanDetailTime">--</dd>
+                                </div>
+                                <div>
+                                    <dt>Aircraft</dt>
+                                    <dd id="mxPlanDetailAircraft">--</dd>
+                                </div>
+                                <div>
+                                    <dt>Details</dt>
+                                    <dd id="mxPlanDetailNotes">--</dd>
+                                </div>
+                            </dl>
+                            {% include 'events/partials/mx_node_editor.html' %}
+                        </aside>
+                    </div>
+                </section>
+                {% elif maintenance_view_mode == 'parking' %}
+        <section class="maintenance-control-built-board mx-parking-board" aria-label="Parking plan">
+            <div class="mx-parking-scroll">
+                    <div class="mx-parking-canvas"
+                     data-aircraft-move-url="{{ maintenance_aircraft_move_url }}"
+                     data-board-date="{{ selected_date_iso }}"
+                     data-can-edit="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                     data-csrf="{{ csrf_token }}">
+                    <div class="mx-parking-title-block">
+                        <span id="mxParkingSaveStatus">Last Updated: {{ parking_last_updated }}</span>
+                    </div>
+
+                    <div class="mx-taxi-line mx-taxi-line-one"></div>
+                    <div class="mx-taxi-line mx-taxi-line-two"></div>
+                    <div class="mx-taxi-line mx-taxi-line-three"></div>
+                    <div class="mx-taxi-line mx-taxi-line-four"></div>
+                    <div class="mx-taxi-line mx-taxi-line-five"></div>
+
+                    <div class="mx-off-station mx-parking-drop-zone" data-location-key="{{ off_station_area.key }}">
+                        <span>Off Station</span>
+                        <div class="mx-parking-drop-list">
+                            {% for aircraft in off_station_area.aircraft %}
+                                {% include 'events/partials/maintenance_aircraft_card.html' with aircraft=aircraft %}
+                            {% empty %}
+                                <small class="mx-parking-empty">Open</small>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    {% for line in parking_lines %}
+                    <div class="mx-parking-line mx-parking-line-{{ line.slug }}">
+                        <h3>{{ line.name }}</h3>
+                        <div class="mx-parking-spots">
+                            {% for spot in line.spots %}
+                            <div class="mx-parking-spot mx-parking-drop-zone {% if spot.aircraft %}mx-parking-spot-filled{% endif %}" data-location-key="{{ spot.key }}" aria-label="{{ spot.label }}">
+                                <div class="mx-parking-spot-inner">
+                                    <span class="mx-parking-spot-number">{{ spot.number }}</span>
+                                    <div class="mx-parking-drop-list">
+                                    {% if spot.aircraft %}
+                                        {% include 'events/partials/maintenance_aircraft_card.html' with aircraft=spot.aircraft %}
+                                    {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <div class="mx-loadout-board mx-parking-pool mx-parking-drop-zone" data-location-key="{{ parking_pool.key }}">
+                        <h3>Aircraft Pool</h3>
+                        <div class="mx-parking-drop-list mx-parking-pool-list">
+                            {% for aircraft in parking_pool.aircraft %}
+                                {% include 'events/partials/maintenance_aircraft_card.html' with aircraft=aircraft %}
+                            {% empty %}
+                                <small class="mx-parking-empty">All aircraft placed</small>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="mx-hangar-row">
+                        {% for hangar in parking_hangars %}
+                        <div class="mx-hangar-box mx-parking-drop-zone" data-location-key="{{ hangar.key }}">
+                            <h3>{{ hangar.name }}</h3>
+                            <div class="mx-parking-drop-list">
+                                {% for aircraft in hangar.aircraft %}
+                                    {% include 'events/partials/maintenance_aircraft_card.html' with aircraft=aircraft %}
+                                {% empty %}
+                                    <small class="mx-parking-empty">Open</small>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </section>
+
+                {% elif maintenance_view_mode == 'status' %}
+        <section class="maintenance-control-built-board mx-status-board"
+                 aria-label="{{ scheduling_unit.name }} maintenance status board"
+                 data-aircraft-update-url="{{ maintenance_aircraft_update_url }}"
+                 data-aircraft-reorder-url="{{ maintenance_aircraft_reorder_url }}"
+                 data-board-date="{{ selected_date_iso }}"
+                 data-can-edit="{% if can_edit_maintenance %}true{% else %}false{% endif %}"
+                 data-csrf="{{ csrf_token }}">
+            <div class="maintenance-control-panel-header mx-board-header">
+                <div>
+                    <span>Aircraft Readiness</span>
+                    <h2 class="planner-page-title">{{ scheduling_unit.name }}{% if scheduling_unit.slug == 'vmfa-242' %} Bats{% endif %} Maintenance Control Status Board</h2>
+                </div>
+                <small>{{ selected_day_label }}</small>
+            </div>
+            {% if status_board_read_only_message %}
+            <div class="mx-status-read-only">
+                <i class="fas fa-lock"></i>
+                <span>{{ status_board_read_only_message }}</span>
+            </div>
+            {% endif %}
+
+            <div class="mx-status-scroll">
+                <div class="mx-status-grid">
+                    {% for jet in status_aircraft %}
+                    <article class="mx-aircraft-card mx-status-aircraft-card mx-aircraft-{{ jet.state }}"
+                             data-aircraft-id="{{ jet.id }}"
+                             data-aircraft-side="{{ jet.side }}"
+                             data-aircraft-state="{{ jet.state }}"
+                             data-aircraft-buno="{{ jet.buno }}"
+                             data-aircraft-loadout="{{ jet.loadout }}"
+                             draggable="{% if can_edit_maintenance and jet.aircraft_id %}true{% else %}false{% endif %}">
+                        <div class="mx-aircraft-card-top">
+                            <div class="mx-aircraft-state">
+                                <i class="fas fa-fighter-jet"></i>
+                            </div>
+                            {% if can_edit_maintenance and jet.aircraft_id %}
+                            <div class="mx-aircraft-id mx-status-field-stack">
+                                <label>
+                                    Side
+                                    <input type="text" value="{{ jet.side }}" data-mx-aircraft-field="side_number" maxlength="12">
+                                </label>
+                                <label>
+                                    BUNO
+                                    <input type="text" value="{{ jet.buno }}" data-mx-aircraft-field="buno" maxlength="24">
+                                </label>
+                            </div>
+                            {% else %}
+                            <div class="mx-aircraft-id">
+                                <strong>{{ jet.side }}</strong>
+                                <span>{{ jet.buno }}</span>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <small class="mx-aircraft-location-badge">{{ jet.location_label }}</small>
+
+                        {% if can_edit_maintenance %}
+                        <div class="mx-status-edit-grid">
+                            <label>
+                                Category
+                                <select data-mx-aircraft-field="state">
+                                    {% for value, label in maintenance_state_choices %}
+                                    <option value="{{ value }}" {% if jet.state == value %}selected{% endif %}>{{ label }}</option>
+                                    {% endfor %}
+                                </select>
+                            </label>
+                            <label>
+                                Loadout
+                                <input type="text" value="{{ jet.loadout }}" data-mx-aircraft-field="loadout" maxlength="120">
+                            </label>
+                            <label>
+                                Last Flown
+                                <input type="text" value="{{ jet.last_flown }}" data-mx-aircraft-field="last_flown" maxlength="40" placeholder="31-Aug-26">
+                            </label>
+                            <label>RIT<input type="text" value="{{ jet.rit }}" data-mx-aircraft-field="rit" maxlength="40"></label>
+                            <label>RU<input type="text" value="{{ jet.ru }}" data-mx-aircraft-field="ru" maxlength="40"></label>
+                            <label>SDL<input type="text" value="{{ jet.sdl }}" data-mx-aircraft-field="sdl" maxlength="40"></label>
+                            <label>LRIP<input type="text" value="{{ jet.lrip }}" data-mx-aircraft-field="lrip" maxlength="40"></label>
+                            <div class="mx-status-calculated-days">
+                                Days
+                                <span class="mx-status-days-value">{{ jet.days|default:'Set date' }}</span>
+                            </div>
+                            <label class="mx-status-wide-field">
+                                Preservation
+                                <select data-mx-aircraft-field="preservation">
+                                    <option value="">Select level</option>
+                                    <option value="Level 1" {% if jet.preservation == 'Level 1' %}selected{% endif %}>Level 1</option>
+                                    <option value="Level 2" {% if jet.preservation == 'Level 2' %}selected{% endif %}>Level 2</option>
+                                    <option value="Level 3" {% if jet.preservation == 'Level 3' %}selected{% endif %}>Level 3</option>
+                                </select>
+                            </label>
+                            <label class="mx-status-wide-field">
+                                Notes
+                                <textarea data-mx-aircraft-field="notes" rows="3">{{ jet.raw_notes }}</textarea>
+                            </label>
+                            {% if jet.aircraft_id %}
+                            <form method="post" action="{% url 'events:maintenance-aircraft-delete' jet.id %}" class="mx-status-aircraft-delete-form mx-status-wide-field">
+                                {% csrf_token %}
+                                <input type="hidden" name="week" value="{{ selected_date_iso }}">
+                                <button type="submit" class="mx-status-aircraft-delete" title="Delete aircraft {{ jet.side }}" aria-label="Delete aircraft {{ jet.side }}">
+                                    <i class="fas fa-trash"></i>
+                                    <span>Delete Aircraft</span>
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                        <small class="mx-status-card-save" aria-live="polite"></small>
+                        {% else %}
+                        <div class="mx-aircraft-flown">
+                            <div>
+                                <span>Last Flown</span>
+                                <strong>{{ jet.last_flown }}</strong>
+                            </div>
+                            <em>{{ jet.days }}</em>
+                        </div>
+
+                        <dl class="mx-aircraft-checks">
+                            <div><dt>RIT</dt><dd>{{ jet.rit }}</dd></div>
+                            <div><dt>RU</dt><dd>{{ jet.ru }}</dd></div>
+                            <div><dt>SDL</dt><dd>{{ jet.sdl }}</dd></div>
+                            <div><dt>LRIP</dt><dd>{{ jet.lrip }}</dd></div>
+                            <div>
+                                <dt>Preservation</dt>
+                                <dd>{{ jet.preservation }}</dd>
+                            </div>
+                            <div>
+                                <dt>30 Day No Fly</dt>
+                                <dd>Yes</dd>
+                            </div>
+                            <div>
+                                <dt>A/C Pres Det</dt>
+                                <dd>No</dd>
+                            </div>
+                            <div>
+                                <dt>ORD Status</dt>
+                                <dd>Dearmed</dd>
+                            </div>
+                        </dl>
+
+                        {% if jet.notes %}
+                        <ul class="mx-aircraft-notes">
+                            {% for note in jet.notes %}
+                            <li>{{ note }}</li>
+                            {% endfor %}
+                        </ul>
+                        {% endif %}
+                        {% endif %}
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div class="mx-status-footer">
+                <div class="mx-status-legend">
+                    <span><i class="mx-legend-box mx-legend-good"></i>PMC</span>
+                    <span><i class="mx-legend-box mx-legend-standby"></i>FMC</span>
+                    <span><i class="mx-legend-box mx-legend-down"></i>Down</span>
+                </div>
+                <strong>{{ selected_day_label }}</strong>
+            </div>
+        </section>
+                {% endif %}
+
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+(function () {
+    const layout = document.querySelector('.maintenance-control-layout');
+    const collapseButton = document.querySelector('[data-maintenance-sidebar-toggle]');
+    const restoreButton = document.querySelector('[data-maintenance-sidebar-restore]');
+    if (!layout || !collapseButton || !restoreButton) {
+        return;
+    }
+
+    const storageKey = 'maintenanceAircraftSidebarCollapsed';
+
+    function setCollapsed(isCollapsed) {
+        layout.classList.toggle('maintenance-sidebar-collapsed', isCollapsed);
+        restoreButton.hidden = !isCollapsed;
+        collapseButton.setAttribute('aria-expanded', String(!isCollapsed));
+        try {
+            window.localStorage.setItem(storageKey, isCollapsed ? '1' : '0');
+        } catch (error) {
+            return;
+        }
+    }
+
+    collapseButton.addEventListener('click', function () {
+        setCollapsed(true);
+    });
+
+    restoreButton.addEventListener('click', function () {
+        setCollapsed(false);
+    });
+
+    try {
+        setCollapsed(window.localStorage.getItem(storageKey) === '1');
+    } catch (error) {
+        setCollapsed(false);
+    }
+})();
+
+(function () {
+    const board = document.querySelector('.mx-plan-layout');
+    if (!board) {
+        return;
+    }
+
+    const canEdit = board.dataset.canEdit === 'true';
+    const scheduleDashboard = board.closest('.mx-flight-style-dashboard');
+    const scheduleBoard = document.getElementById('mxPlanScheduleBoard') || board.querySelector('.mx-plan-schedule-board');
+    const scheduleShell = document.getElementById('mxPlanScheduleShell') || board;
+    const zoomOutButton = document.getElementById('mxPlanZoomOutButton');
+    const zoomInButton = document.getElementById('mxPlanZoomInButton');
+    const zoomLevelLabel = document.getElementById('mxPlanZoomLevel');
+    const zuluToggleButton = document.getElementById('mxPlanZuluToggle');
+    const zuluTimeline = document.getElementById('mxPlanZuluTimeline');
+    const dropUrl = board.dataset.planDropUrl;
+    const resizeUrl = board.dataset.planResizeUrl;
+    const deleteUrl = board.dataset.planDeleteUrl;
+    const planDate = board.dataset.planDate;
+    const csrfToken = board.dataset.csrf;
+    const scheduleTimelineCount = Number('{{ maintenance_plan_slot_count|default:0 }}') || 76;
+    let dragPayload = null;
+    let resizeState = null;
+    let highlightedDropCell = null;
+    let selectedPlanNode = null;
+    let scheduleZoom = Number(localStorage.getItem('mxPlanScheduleZoom') || '1');
+    let isPanning = false;
+    let panStartX = 0;
+    let panStartY = 0;
+    let panScrollLeft = 0;
+    let panScrollTop = 0;
+
+    function postForm(url, values) {
+        const body = new URLSearchParams();
+        Object.keys(values).forEach(function (key) {
+            if (values[key] !== undefined && values[key] !== null) {
+                body.append(key, values[key]);
+            }
+        });
+        return fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken,
+            },
+            body: body,
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok) {
+                    throw new Error(data.error || 'Unable to save MX plan.');
+                }
+                return data;
+            });
+        });
+    }
+
+    function getSavedState(key) {
+        try {
+            return localStorage.getItem(key) === 'true';
+        } catch (error) {
+            return false;
+        }
+    }
+
+    function saveState(key, value) {
+        try {
+            localStorage.setItem(key, value ? 'true' : 'false');
+        } catch (error) {
+            return;
+        }
+    }
+
+    function updateSidebarToggle(button, collapsed, isLeftSide) {
+        if (!button) {
+            return;
+        }
+        button.classList.toggle('pilot-sidebar-toggle-collapsed', collapsed);
+        button.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        button.title = collapsed ? button.dataset.showTitle : button.dataset.hideTitle;
+        const icon = button.querySelector('i');
+        if (!icon) {
+            return;
+        }
+        const useLeftChevron = isLeftSide ? !collapsed : collapsed;
+        icon.classList.toggle('fa-chevron-left', useLeftChevron);
+        icon.classList.toggle('fa-chevron-right', !useLeftChevron);
+    }
+
+    function initPlanSidebarToggles() {
+        const leftToggle = document.getElementById('mxPlanLeftSidebarToggle');
+        const rightToggle = document.getElementById('mxPlanRightSidebarToggle');
+
+        function setLeftCollapsed(collapsed) {
+            scheduleShell.classList.toggle('pilot-left-sidebar-collapsed', collapsed);
+            updateSidebarToggle(leftToggle, collapsed, true);
+            saveState('mxPlanLeftSidebarCollapsed', collapsed);
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        function setRightCollapsed(collapsed) {
+            scheduleShell.classList.toggle('pilot-right-sidebar-collapsed', collapsed);
+            updateSidebarToggle(rightToggle, collapsed, false);
+            saveState('mxPlanRightSidebarCollapsed', collapsed);
+            window.dispatchEvent(new Event('resize'));
+        }
+
+        setLeftCollapsed(getSavedState('mxPlanLeftSidebarCollapsed'));
+        setRightCollapsed(getSavedState('mxPlanRightSidebarCollapsed'));
+
+        if (leftToggle) {
+            leftToggle.addEventListener('click', function () {
+                setLeftCollapsed(!scheduleShell.classList.contains('pilot-left-sidebar-collapsed'));
+            });
+        }
+        if (rightToggle) {
+            rightToggle.addEventListener('click', function () {
+                setRightCollapsed(!scheduleShell.classList.contains('pilot-right-sidebar-collapsed'));
+            });
+        }
+    }
+
+    function initPlanLaneToggles() {
+        board.querySelectorAll('[data-lane-toggle]').forEach(function (toggle) {
+            const key = toggle.dataset.laneToggle;
+            const body = board.querySelector('[data-lane-body="' + key + '"]');
+            const icon = toggle.querySelector('.fa-chevron-up, .fa-chevron-down');
+            if (!key || !body) {
+                return;
+            }
+
+            function setCollapsed(collapsed) {
+                toggle.classList.toggle('pilot-lane-toggle-collapsed', collapsed);
+                toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+                body.hidden = collapsed;
+                if (icon) {
+                    icon.classList.toggle('fa-chevron-up', !collapsed);
+                    icon.classList.toggle('fa-chevron-down', collapsed);
+                }
+                saveState('mxPlanLaneCollapsed:' + key, collapsed);
+            }
+
+            setCollapsed(getSavedState('mxPlanLaneCollapsed:' + key));
+            toggle.addEventListener('click', function () {
+                setCollapsed(!body.hidden);
+            });
+        });
+    }
+
+    function setPlanZoom(value) {
+        scheduleZoom = Math.min(2.4, Math.max(0.35, value));
+        try {
+            localStorage.setItem('mxPlanScheduleZoom', String(scheduleZoom));
+        } catch (error) {
+            // Zoom still works without storage.
+        }
+        updatePlanZoom();
+    }
+
+    function updatePlanZoom() {
+        if (!scheduleDashboard) {
+            return;
+        }
+        const slotWidth = Math.round(34 * scheduleZoom);
+        const boardWidth = slotWidth * scheduleTimelineCount;
+        scheduleDashboard.style.setProperty('--schedule-slots', String(scheduleTimelineCount));
+        scheduleDashboard.style.setProperty('--schedule-slot-width', slotWidth + 'px');
+        scheduleDashboard.style.setProperty('--schedule-board-pixel-width', boardWidth + 'px');
+        scheduleDashboard.style.setProperty('--mx-plan-slot-width', slotWidth + 'px');
+        if (zoomLevelLabel) {
+            zoomLevelLabel.textContent = Math.round(scheduleZoom * 100) + '%';
+        }
+    }
+
+    function initPlanZoomAndPan() {
+        scheduleZoom = Math.min(2.4, Math.max(0.35, scheduleZoom || 1));
+        updatePlanZoom();
+
+        if (zoomOutButton) {
+            zoomOutButton.addEventListener('click', function () {
+                setPlanZoom(scheduleZoom - 0.15);
+            });
+        }
+        if (zoomInButton) {
+            zoomInButton.addEventListener('click', function () {
+                setPlanZoom(scheduleZoom + 0.15);
+            });
+        }
+        if (zuluToggleButton && zuluTimeline) {
+            zuluToggleButton.addEventListener('click', function () {
+                zuluTimeline.classList.toggle('d-none');
+            });
+        }
+        if (!scheduleBoard) {
+            return;
+        }
+        scheduleBoard.addEventListener('mousedown', function (event) {
+            if (event.button !== 0 || event.target.closest('.mx-plan-node, .mx-plan-template-node, button, a, select, input, textarea')) {
+                return;
+            }
+            isPanning = true;
+            panStartX = event.clientX;
+            panStartY = event.clientY;
+            panScrollLeft = scheduleBoard.scrollLeft;
+            panScrollTop = scheduleBoard.scrollTop;
+            scheduleBoard.classList.add('pilot-schedule-board-panning');
+            event.preventDefault();
+        });
+        scheduleBoard.addEventListener('wheel', function (event) {
+            event.preventDefault();
+            setPlanZoom(scheduleZoom + (event.deltaY < 0 ? 0.08 : -0.08));
+        }, {passive: false});
+    }
+
+    function updatePlanNodeDetailPanel(node) {
+        const title = document.getElementById('mxPlanDetailTitle');
+        const text = document.getElementById('mxPlanDetailText');
+        const time = document.getElementById('mxPlanDetailTime');
+        const aircraft = document.getElementById('mxPlanDetailAircraft');
+        const notes = document.getElementById('mxPlanDetailNotes');
+
+        if (!node) {
+            if (title) {
+                title.textContent = 'Select a node';
+            }
+            if (text) {
+                text.textContent = 'Click an aircraft maintenance node to see its details here.';
+            }
+            if (time) {
+                time.textContent = '--';
+            }
+            if (aircraft) {
+                aircraft.textContent = '--';
+            }
+            if (notes) {
+                notes.textContent = '--';
+            }
+            return;
+        }
+
+        const nodeTitle = node.dataset.title || (node.querySelector('strong') ? node.querySelector('strong').textContent : 'MX Node');
+        if (title) {
+            title.textContent = nodeTitle;
+        }
+        if (text) {
+            text.textContent = node.dataset.noteNode === 'true' ? '' : node.dataset.readinessNode === 'true' ? 'Readiness marker' : 'Aircraft maintenance node';
+        }
+        if (time) {
+            time.textContent = formatPlanTime(node.dataset.startTime) + ' - ' + formatPlanTime(node.dataset.endTime);
+        }
+        if (aircraft) {
+            const row = node.closest('.mx-plan-row');
+            aircraft.textContent = node.dataset.aircraft || (row ? row.dataset.aircraftSide : '') || '--';
+        }
+        if (notes) {
+            notes.textContent = node.dataset.notes || 'No notes entered.';
+        }
+    }
+
+    function selectPlanNode(node) {
+        board.querySelectorAll('.mx-plan-node.pilot-schedule-block-selected').forEach(function (item) {
+            item.classList.remove('pilot-schedule-block-selected');
+        });
+        selectedPlanNode = node || null;
+        if (selectedPlanNode) {
+            selectedPlanNode.classList.add('pilot-schedule-block-selected');
+        }
+        updatePlanNodeDetailPanel(selectedPlanNode);
+        if (selectedPlanNode) {
+            window.dispatchEvent(new CustomEvent('mx-node-selected', {detail: selectedPlanNode}));
+        }
+    }
+
+    function createPlanNode(node) {
+        const item = document.createElement('article');
+        item.className = 'pilot-schedule-block mx-plan-node' + (node.is_readiness ? ' mx-plan-readiness-node pilot-maintenance-readiness-block' : '');
+        item.dataset.nodeId = node.id;
+        item.dataset.aircraftId = node.aircraft_id;
+        item.dataset.aircraft = node.aircraft || '';
+        item.dataset.title = node.title || 'MX Node';
+        item.dataset.notes = node.notes || '';
+        item.dataset.noteNode = node.is_note ? 'true' : 'false';
+        item.dataset.startTime = node.start_value;
+        item.dataset.planDate = node.plan_date;
+        item.dataset.endDate = node.end_date;
+        item.dataset.multiDay = node.is_multiday ? 'true' : 'false';
+        item.dataset.endTime = node.end_value;
+        item.dataset.startLabel = node.start_label || '';
+        item.dataset.endLabel = node.end_label || '';
+        item.dataset.readinessNode = node.is_readiness ? 'true' : 'false';
+        item.dataset.stackRow = String(node.stack_row || 1);
+        item.draggable = canEdit;
+        item.style.gridColumn = node.start_index + ' / span ' + node.span;
+        item.style.gridRow = String(node.stack_row || 1);
+        item.style.setProperty('--mx-plan-node-color', node.color || '#f0c04c');
+        item.style.background = node.color || '#f0c04c';
+
+        const title = document.createElement('strong');
+        const titleText = document.createElement('span');
+        titleText.textContent = node.is_note ? node.notes || 'Notes' : node.title || 'MX Node';
+        title.appendChild(titleText);
+        item.appendChild(title);
+
+        const time = document.createElement('small');
+        time.setAttribute('data-mx-plan-time-label', '');
+        time.hidden = true;
+        time.textContent = (node.start_label || '') + '-' + (node.end_label || '');
+        item.appendChild(time);
+
+        if (canEdit) {
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'pilot-schedule-node-delete mx-plan-node-delete';
+            remove.setAttribute('aria-label', 'Delete ' + (node.title || 'MX node'));
+            const icon = document.createElement('i');
+            icon.className = 'fas fa-times';
+            remove.appendChild(icon);
+            item.appendChild(remove);
+
+            if (!node.is_readiness && node.is_end_day) {
+                const resize = document.createElement('button');
+                resize.type = 'button';
+                resize.className = 'pilot-schedule-resize-handle mx-plan-node-resize';
+                resize.setAttribute('aria-label', 'Resize ' + (node.title || 'MX node'));
+                resize.title = 'Drag to change end time';
+                item.appendChild(resize);
+            }
+        }
+        return item;
+    }
+
+    function placePlanNode(node) {
+        const row = board.querySelector('.mx-plan-row[data-aircraft-id="' + node.aircraft_id + '"]');
+        const existing = board.querySelector('.mx-plan-node[data-node-id="' + node.id + '"]');
+        const previousRow = existing ? existing.closest('.mx-plan-row') : null;
+        const wasSelected = selectedPlanNode && existing && selectedPlanNode.dataset.nodeId === existing.dataset.nodeId;
+        if (existing) {
+            existing.remove();
+        }
+        if (previousRow && previousRow !== row) {
+            restackPlanRow(previousRow);
+        }
+        if (row) {
+            const created = createPlanNode(node);
+            row.appendChild(created);
+            restackPlanRow(row);
+            if (wasSelected || !selectedPlanNode) {
+                selectPlanNode(created);
+            }
+        }
+    }
+
+    function clearPlanDropTargets(exceptTarget) {
+        board.querySelectorAll('.mx-plan-cell-drop-target').forEach(function (cell) {
+            if (!exceptTarget || cell !== exceptTarget) {
+                cell.classList.remove('mx-plan-cell-drop-target');
+            }
+        });
+        if (!exceptTarget) {
+            highlightedDropCell = null;
+            clearPlanTimelineDropHighlights();
+        }
+    }
+
+    function clearPlanTimelineDropHighlights(exceptTime) {
+        board.querySelectorAll('.mx-plan-timecell-drop-target').forEach(function (cell) {
+            if (!exceptTime || cell.dataset.time !== exceptTime) {
+                cell.classList.remove('mx-plan-timecell-drop-target');
+            }
+        });
+    }
+
+    function highlightPlanTimelineForTime(timeValue) {
+        clearPlanTimelineDropHighlights(timeValue);
+        if (!timeValue) {
+            return;
+        }
+        board.querySelectorAll('[data-timeline-slot][data-time]').forEach(function (cell) {
+            if (cell.dataset.time === timeValue) {
+                cell.classList.add('mx-plan-timecell-drop-target');
+            }
+        });
+    }
+
+    function setPlanDropHighlight(cell) {
+        clearPlanDropTargets(cell);
+        cell.classList.add('mx-plan-cell-drop-target');
+        highlightedDropCell = cell;
+        highlightPlanTimelineForTime(cell.dataset.time);
+    }
+
+    function readPayload(event) {
+        try {
+            return JSON.parse(event.dataTransfer.getData('application/json') || '');
+        } catch (error) {
+            return dragPayload;
+        }
+    }
+
+    function getPlanRowCells(row) {
+        return Array.from((row || board).querySelectorAll('.mx-plan-cell'));
+    }
+
+    function getPlanNodeRange(node) {
+        const match = (node.style.gridColumn || '').match(/(\d+)\s*\/\s*span\s*(\d+)/);
+        if (match) {
+            return {
+                start: Math.max(1, Number(match[1])),
+                span: Math.max(1, Number(match[2])),
+            };
+        }
+        return {start: 1, span: 1};
+    }
+
+    function getPlanCellIndex(row, cell) {
+        const cells = getPlanRowCells(row);
+        const index = cells.indexOf(cell);
+        return index >= 0 ? index + 1 : 1;
+    }
+
+    function getPlanCellFromRowPoint(row, event) {
+        const cells = getPlanRowCells(row);
+        if (!row || !cells.length) {
+            return null;
+        }
+        const rect = row.getBoundingClientRect();
+        const slotWidth = rect.width / cells.length;
+        if (!slotWidth) {
+            return cells[0];
+        }
+        const index = Math.max(0, Math.min(cells.length - 1, Math.floor((event.clientX - rect.left) / slotWidth)));
+        return cells[index];
+    }
+
+    function getPlanDropTarget(event) {
+        let row = event.target.closest('.mx-plan-row');
+        if (!row && document.elementFromPoint) {
+            const element = document.elementFromPoint(event.clientX, event.clientY);
+            row = element ? element.closest('.mx-plan-row') : null;
+        }
+        if (!row) {
+            return null;
+        }
+        const cell = getPlanCellFromRowPoint(row, event);
+        if (!cell) {
+            return null;
+        }
+        return {row: row, cell: cell};
+    }
+
+    function restackPlanRow(row) {
+        if (!row) {
+            return;
+        }
+        const placed = [];
+        const nodes = Array.from(row.querySelectorAll('.mx-plan-node')).sort(function (left, right) {
+            const leftRange = getPlanNodeRange(left);
+            const rightRange = getPlanNodeRange(right);
+            return leftRange.start - rightRange.start || leftRange.span - rightRange.span || Number(left.dataset.nodeId || 0) - Number(right.dataset.nodeId || 0);
+        });
+        nodes.forEach(function (node) {
+            const range = getPlanNodeRange(node);
+            const start = range.start;
+            const end = start + range.span;
+            let stackRow = 1;
+            while (placed.some(function (item) {
+                return item.stackRow === stackRow && start < item.end && end > item.start;
+            })) {
+                stackRow += 1;
+            }
+            node.style.gridRow = String(stackRow);
+            node.dataset.stackRow = String(stackRow);
+            placed.push({stackRow: stackRow, start: start, end: end});
+        });
+        const rowCount = placed.reduce(function (highest, item) {
+            return Math.max(highest, item.stackRow);
+        }, 1);
+        row.style.setProperty('--mx-plan-row-count', String(rowCount));
+        row.style.setProperty('--lane-rows', String(rowCount));
+    }
+
+    function getNextPlanSlotTime(value) {
+        const parts = String(value || '').split(':').map(Number);
+        if (parts.length !== 2 || Number.isNaN(parts[0]) || Number.isNaN(parts[1])) {
+            return '';
+        }
+        const total = (parts[0] * 60 + parts[1] + 15) % (24 * 60);
+        return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+    }
+
+    function formatPlanTime(value) {
+        const match = String(value || '').match(/^(\d{1,2}):?(\d{2})/);
+        if (!match) {
+            return '';
+        }
+        return match[1].padStart(2, '0') + match[2];
+    }
+
+    function updatePlanNodeSpan(node, startIndex, span, endTime) {
+        const safeStart = Math.max(1, Number(startIndex || 1));
+        const safeSpan = Math.max(1, Number(span || 1));
+        node.style.gridColumn = safeStart + ' / span ' + safeSpan;
+        if (endTime) {
+            node.dataset.endTime = endTime;
+        }
+        const time = node.querySelector('[data-mx-plan-time-label]');
+        if (time) {
+            time.textContent = formatPlanTime(node.dataset.startTime) + '-' + formatPlanTime(node.dataset.endTime);
+        }
+    }
+
+    function restorePlanResize(state) {
+        const snapshot = state || resizeState;
+        if (!snapshot || !snapshot.node) {
+            return;
+        }
+        snapshot.node.style.gridColumn = snapshot.gridColumn;
+        snapshot.node.dataset.startTime = snapshot.startTime;
+        snapshot.node.dataset.endTime = snapshot.endTime;
+        updatePlanNodeSpan(snapshot.node, snapshot.range.start, snapshot.range.span, snapshot.endTime);
+    }
+
+    function clearPlanResizeMarks() {
+        board.querySelectorAll('.mx-plan-cell-resize').forEach(function (cell) {
+            cell.classList.remove('mx-plan-cell-resize');
+        });
+    }
+
+    function startPlanResize(node, event) {
+        const row = node ? node.closest('.mx-plan-row') : null;
+        if (!canEdit || resizeState || !node || !row || !node.dataset.nodeId || node.dataset.readinessNode === 'true' || node.dataset.resizeSaving === 'true') {
+            return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        const range = getPlanNodeRange(node);
+        resizeState = {
+            node: node,
+            row: row,
+            targetCell: null,
+            range: range,
+            gridColumn: node.style.gridColumn || '',
+            startTime: node.dataset.startTime || '',
+            endTime: node.dataset.endTime || '',
+            pointerId: event.pointerId,
+            handle: event.target.closest('.mx-plan-node-resize'),
+        };
+        if (resizeState.handle && event.pointerId !== undefined) {
+            resizeState.handle.setPointerCapture(event.pointerId);
+        }
+        node.draggable = false;
+        node.classList.add('mx-plan-node-resizing');
+        document.body.classList.add('mx-plan-resize-active');
+    }
+
+    function previewPlanResize(cell) {
+        if (!resizeState || !cell) {
+            return false;
+        }
+        const targetIndex = getPlanCellIndex(resizeState.row, cell);
+        const endIndex = targetIndex + 1;
+        if (endIndex <= resizeState.range.start) {
+            return false;
+        }
+        resizeState.targetCell = cell;
+        const endTime = getNextPlanSlotTime(cell.dataset.time || '');
+        updatePlanNodeSpan(resizeState.node, resizeState.range.start, endIndex - resizeState.range.start, endTime);
+        restackPlanRow(resizeState.row);
+        if (selectedPlanNode === resizeState.node) updatePlanNodeDetailPanel(resizeState.node);
+        return true;
+    }
+
+    function finishPlanResize(cancelled) {
+        if (!resizeState) return;
+        const currentResize = resizeState;
+        resizeState = null;
+        const node = currentResize.node;
+        if (currentResize.handle && currentResize.pointerId !== undefined && currentResize.handle.hasPointerCapture(currentResize.pointerId)) {
+            currentResize.handle.releasePointerCapture(currentResize.pointerId);
+        }
+        node.draggable = true;
+        node.classList.remove('mx-plan-node-resizing');
+        document.body.classList.remove('mx-plan-resize-active');
+        clearPlanResizeMarks();
+        const endTime = currentResize.targetCell ? getNextPlanSlotTime(currentResize.targetCell.dataset.time || '') : '';
+        if (cancelled || !endTime || endTime === currentResize.endTime) {
+            restorePlanResize(currentResize);
+            restackPlanRow(currentResize.row);
+            if (selectedPlanNode === node) updatePlanNodeDetailPanel(node);
+            return;
+        }
+        node.dataset.resizeSaving = 'true';
+        const restoreFocus = document.activeElement === currentResize.handle;
+        node.draggable = false;
+        if (currentResize.handle) currentResize.handle.disabled = true;
+        return postForm(resizeUrl, {node_id: node.dataset.nodeId, end_time: endTime, view_date: planDate})
+            .then(function (data) {
+                placePlanNode(data.node);
+                if (restoreFocus && document.activeElement === document.body) {
+                    const handle = board.querySelector('.mx-plan-node[data-node-id="' + node.dataset.nodeId + '"] .mx-plan-node-resize');
+                    if (handle) handle.focus({preventScroll: true});
+                }
+            })
+            .catch(function (error) {
+                restorePlanResize(currentResize);
+                restackPlanRow(currentResize.row);
+                if (selectedPlanNode === node) updatePlanNodeDetailPanel(node);
+                window.alert(error.message);
+            }).finally(function () {
+                delete node.dataset.resizeSaving;
+                node.draggable = true;
+                if (currentResize.handle) currentResize.handle.disabled = false;
+            });
+    }
+
+    initPlanSidebarToggles();
+    initPlanLaneToggles();
+    initPlanZoomAndPan();
+    board.querySelectorAll('.mx-plan-row').forEach(restackPlanRow);
+
+    document.addEventListener('mousemove', function (event) {
+        if (!isPanning || !scheduleBoard) {
+            return;
+        }
+        scheduleBoard.scrollLeft = panScrollLeft - (event.clientX - panStartX);
+        scheduleBoard.scrollTop = panScrollTop - (event.clientY - panStartY);
+    });
+
+    document.addEventListener('mouseup', function () {
+        if (!isPanning || !scheduleBoard) {
+            return;
+        }
+        isPanning = false;
+        scheduleBoard.classList.remove('pilot-schedule-board-panning');
+    });
+
+    board.addEventListener('click', function (event) {
+        const remove = event.target.closest('.mx-plan-node-delete');
+        if (remove) {
+            if (!canEdit) {
+                return;
+            }
+            const node = remove.closest('.mx-plan-node');
+            if (!node) {
+                return;
+            }
+            const row = node.closest('.mx-plan-row');
+            event.stopPropagation();
+            postForm(deleteUrl, {node_id: node.dataset.nodeId}).then(function () {
+                if (selectedPlanNode && selectedPlanNode.dataset.nodeId === node.dataset.nodeId) {
+                    selectPlanNode(null);
+                }
+                node.remove();
+                restackPlanRow(row);
+            }).catch(function (error) {
+                window.alert(error.message);
+            });
+            return;
+        }
+
+        const node = event.target.closest('.mx-plan-node');
+        if (!node || event.target.closest('.mx-plan-node-resize')) {
+            return;
+        }
+        selectPlanNode(node);
+    });
+
+    if (!canEdit) {
+        return;
+    }
+
+    board.addEventListener('dragstart', function (event) {
+        if (resizeState || event.target.closest('.mx-plan-node-resize, .mx-plan-node-delete')) {
+            event.preventDefault();
+            return;
+        }
+        const template = event.target.closest('.mx-plan-template-node');
+        const node = event.target.closest('.mx-plan-node');
+        if (template) {
+            if (template.dataset.nodeKind === 'notes') {
+                dragPayload = {type: 'notes', nodeKind: 'notes'};
+            } else if (template.dataset.readinessKey) {
+                dragPayload = {
+                    type: 'readiness',
+                    readinessKey: template.dataset.readinessKey,
+                };
+            } else {
+                dragPayload = {
+                    type: 'template',
+                    templateId: template.dataset.templateId,
+                };
+            }
+        } else if (node) {
+            dragPayload = {
+                type: 'node',
+                nodeId: node.dataset.nodeId,
+            };
+            node.classList.add('mx-plan-dragging');
+        } else {
+            return;
+        }
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('application/json', JSON.stringify(dragPayload));
+    });
+
+    board.addEventListener('dragend', function (event) {
+        const node = event.target.closest('.mx-plan-node');
+        if (node) {
+            node.classList.remove('mx-plan-dragging');
+        }
+        clearPlanDropTargets();
+        dragPayload = null;
+    });
+
+    board.addEventListener('dragover', function (event) {
+        if (resizeState) {
+            return;
+        }
+        const target = getPlanDropTarget(event);
+        if (!target || !dragPayload) {
+            clearPlanDropTargets();
+            return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setPlanDropHighlight(target.cell);
+    });
+
+    board.addEventListener('dragleave', function (event) {
+        const cell = event.target.closest('.mx-plan-cell');
+        if (cell && !cell.contains(event.relatedTarget)) {
+            cell.classList.remove('mx-plan-cell-drop-target');
+            if (highlightedDropCell === cell) {
+                highlightedDropCell = null;
+                clearPlanTimelineDropHighlights();
+            }
+        }
+    });
+
+    board.addEventListener('drop', function (event) {
+        if (resizeState) {
+            return;
+        }
+        const target = getPlanDropTarget(event);
+        if (!target) {
+            return;
+        }
+        const dropCell = target.cell;
+        const row = target.row;
+        const payload = readPayload(event);
+        if (!row || !payload) {
+            return;
+        }
+        event.preventDefault();
+        clearPlanDropTargets();
+
+        postForm(dropUrl, {
+            plan_date: planDate,
+            aircraft_id: row.dataset.aircraftId,
+            start_time: dropCell.dataset.time,
+            template_id: payload.templateId,
+            readiness_key: payload.readinessKey,
+            node_kind: payload.nodeKind,
+            node_id: payload.nodeId,
+        }).then(function (data) {
+            placePlanNode(data.node);
+        }).catch(function (error) {
+            window.alert(error.message);
+        });
+    });
+
+    board.addEventListener('pointerdown', function (event) {
+        const resize = event.target.closest('.mx-plan-node-resize');
+        if (!resize || event.button !== 0 || event.isPrimary === false) {
+            return;
+        }
+        startPlanResize(resize.closest('.mx-plan-node'), event);
+    });
+
+    document.addEventListener('pointermove', function (event) {
+        if (!resizeState || event.pointerId !== resizeState.pointerId) {
+            return;
+        }
+        clearPlanResizeMarks();
+        const cell = getPlanCellFromRowPoint(resizeState.row, event);
+        if (cell && previewPlanResize(cell)) {
+            cell.classList.add('mx-plan-cell-resize');
+        }
+    });
+
+    document.addEventListener('pointerup', function (event) {
+        if (resizeState && event.pointerId === resizeState.pointerId) finishPlanResize(false);
+    });
+
+    document.addEventListener('pointercancel', function (event) {
+        if (resizeState && event.pointerId === resizeState.pointerId) finishPlanResize(true);
+    });
+
+    document.addEventListener('lostpointercapture', function (event) {
+        if (resizeState && event.pointerId === resizeState.pointerId) finishPlanResize(true);
+    });
+
+    window.addEventListener('blur', function () { finishPlanResize(true); });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && resizeState) {
+            event.preventDefault();
+            finishPlanResize(true);
+        }
+        const handle = event.target.closest('.mx-plan-node-resize');
+        if (!handle || !['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+        event.preventDefault();
+        const node = handle.closest('.mx-plan-node');
+        const row = node.closest('.mx-plan-row');
+        const range = getPlanNodeRange(node);
+        const cells = getPlanRowCells(row);
+        const index = Math.max(range.start - 1, Math.min(cells.length - 1,
+            range.start + range.span - 2 + (event.key === 'ArrowRight' ? 1 : -1)));
+        startPlanResize(node, event);
+        if (resizeState) {
+            previewPlanResize(cells[index]);
+            finishPlanResize(false);
+        }
+    });
+})();
+
+(function () {
+    const board = document.querySelector('.mx-status-board');
+    if (!board || board.dataset.canEdit !== 'true') {
+        return;
+    }
+
+    const updateUrl = board.dataset.aircraftUpdateUrl;
+    const reorderUrl = board.dataset.aircraftReorderUrl;
+    const boardDate = board.dataset.boardDate || '';
+    const csrfToken = board.dataset.csrf;
+    const statusGrid = board.querySelector('.mx-status-grid');
+    const stateClasses = ['good', 'standby', 'stale', 'down'];
+    let draggedStatusCard = null;
+
+    function setSaveState(card, message, isError) {
+        const status = card.querySelector('.mx-status-card-save');
+        if (!status) {
+            return;
+        }
+        status.textContent = message || '';
+        status.classList.toggle('mx-status-card-save-error', Boolean(isError));
+    }
+
+    function applyAircraftUpdate(card, aircraft) {
+        card.dataset.aircraftSide = aircraft.side || '';
+        card.dataset.aircraftState = aircraft.state || '';
+        card.dataset.aircraftBuno = aircraft.buno || '';
+        card.dataset.aircraftLoadout = aircraft.loadout || '';
+        stateClasses.forEach(function (state) {
+            card.classList.remove('mx-aircraft-' + state);
+        });
+        card.classList.add('mx-aircraft-' + aircraft.state);
+
+        const rosterCard = document.querySelector('.mx-aircraft-list-card[data-aircraft-id="' + aircraft.id + '"]');
+        if (rosterCard) {
+            rosterCard.dataset.aircraftSide = aircraft.side || '';
+            rosterCard.dataset.aircraftState = aircraft.state || '';
+            rosterCard.dataset.aircraftBuno = aircraft.buno || '';
+            rosterCard.dataset.aircraftLoadout = aircraft.loadout || '';
+            stateClasses.forEach(function (state) {
+                rosterCard.classList.remove('mx-parking-aircraft-' + state);
+            });
+            rosterCard.classList.add('mx-parking-aircraft-' + aircraft.state);
+            const rosterSide = rosterCard.querySelector('strong');
+            const rosterBuno = rosterCard.querySelector('small');
+            if (rosterSide) {
+                rosterSide.textContent = aircraft.side || '';
+            }
+            if (rosterBuno) {
+                rosterBuno.textContent = aircraft.buno || '';
+            }
+        }
+
+        const daysValue = card.querySelector('.mx-status-days-value');
+        if (daysValue) {
+            daysValue.textContent = aircraft.days || 'Set date';
+        }
+    }
+
+    function saveAircraftField(control) {
+        const card = control.closest('.mx-status-aircraft-card');
+        if (!card || control.value === control.dataset.savedValue) {
+            return;
+        }
+        const body = new URLSearchParams();
+        body.append('aircraft_id', card.dataset.aircraftId);
+        body.append('board_date', boardDate);
+        body.append('field', control.dataset.mxAircraftField);
+        body.append('value', control.value);
+        setSaveState(card, 'Saving...', false);
+
+        fetch(updateUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken,
+            },
+            body: body,
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Unable to save aircraft status.');
+                    }
+                    return data;
+                });
+            })
+            .then(function (data) {
+                const fieldName = control.dataset.mxAircraftField;
+                const serializedValues = {
+                    side_number: data.aircraft.side || '',
+                    buno: data.aircraft.buno || '',
+                    state: data.aircraft.state || '',
+                    loadout: data.aircraft.loadout || '',
+                    rit: data.aircraft.rit || '',
+                    ru: data.aircraft.ru || '',
+                    sdl: data.aircraft.sdl || '',
+                    lrip: data.aircraft.lrip || '',
+                    last_flown: data.aircraft.last_flown || '',
+                    preservation: data.aircraft.preservation || '',
+                    notes: data.aircraft.raw_notes || '',
+                };
+                if (Object.prototype.hasOwnProperty.call(serializedValues, fieldName)) {
+                    control.value = serializedValues[fieldName];
+                }
+                control.dataset.savedValue = control.value;
+                applyAircraftUpdate(card, data.aircraft);
+                setSaveState(card, 'Saved ' + data.updated_at, false);
+            })
+            .catch(function (error) {
+                setSaveState(card, error.message, true);
+            });
+    }
+
+    function postStatusReorder(aircraftId, beforeAircraftId) {
+        const body = new URLSearchParams();
+        body.append('aircraft_id', aircraftId);
+        body.append('before_aircraft_id', beforeAircraftId || '');
+        body.append('board_date', boardDate);
+
+        return fetch(reorderUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken,
+            },
+            body: body,
+        }).then(function (response) {
+            return response.json().then(function (data) {
+                if (!response.ok) {
+                    throw new Error(data.error || 'Unable to move aircraft.');
+                }
+                return data;
+            });
+        });
+    }
+
+    function clearStatusDropTargets() {
+        board.querySelectorAll('.mx-status-card-drop-target, .mx-status-grid-drop-target').forEach(function (target) {
+            target.classList.remove('mx-status-card-drop-target', 'mx-status-grid-drop-target');
+        });
+    }
+
+    function moveStatusCard(card, beforeCard) {
+        if (!statusGrid || !card) {
+            return;
+        }
+        if (beforeCard && beforeCard !== card) {
+            statusGrid.insertBefore(card, beforeCard);
+        } else {
+            statusGrid.appendChild(card);
+        }
+    }
+
+    board.querySelectorAll('[data-mx-aircraft-field]').forEach(function (control) {
+        control.dataset.savedValue = control.value;
+    });
+
+    board.addEventListener('change', function (event) {
+        const control = event.target.closest('select[data-mx-aircraft-field]');
+        if (control) {
+            saveAircraftField(control);
+        }
+    });
+
+    board.addEventListener('blur', function (event) {
+        const control = event.target.closest('input[data-mx-aircraft-field], textarea[data-mx-aircraft-field]');
+        if (control) {
+            saveAircraftField(control);
+        }
+    }, true);
+
+    board.addEventListener('dragstart', function (event) {
+        const card = event.target.closest('.mx-status-aircraft-card');
+        if (!card || event.target.closest('button, a, input, select, textarea')) {
+            if (card) {
+                event.preventDefault();
+            }
+            return;
+        }
+        draggedStatusCard = card;
+        card.classList.add('mx-status-card-dragging');
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', card.dataset.aircraftId || '');
+    });
+
+    board.addEventListener('dragend', function () {
+        if (draggedStatusCard) {
+            draggedStatusCard.classList.remove('mx-status-card-dragging');
+        }
+        draggedStatusCard = null;
+        clearStatusDropTargets();
+    });
+
+    board.addEventListener('dragover', function (event) {
+        if (!draggedStatusCard || !statusGrid) {
+            return;
+        }
+        const targetCard = event.target.closest('.mx-status-aircraft-card');
+        if (!targetCard && !event.target.closest('.mx-status-grid')) {
+            return;
+        }
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        clearStatusDropTargets();
+        if (targetCard && targetCard !== draggedStatusCard) {
+            targetCard.classList.add('mx-status-card-drop-target');
+        } else {
+            statusGrid.classList.add('mx-status-grid-drop-target');
+        }
+    });
+
+    board.addEventListener('drop', function (event) {
+        if (!draggedStatusCard || !statusGrid) {
+            return;
+        }
+        const targetCard = event.target.closest('.mx-status-aircraft-card');
+        if (!targetCard && !event.target.closest('.mx-status-grid')) {
+            return;
+        }
+        event.preventDefault();
+        clearStatusDropTargets();
+
+        const card = draggedStatusCard;
+        const originalNext = card.nextElementSibling;
+        const originalParent = card.parentElement;
+        const beforeCard = targetCard && targetCard !== card ? targetCard : null;
+        const beforeAircraftId = beforeCard ? beforeCard.dataset.aircraftId : '';
+
+        moveStatusCard(card, beforeCard);
+        postStatusReorder(card.dataset.aircraftId || '', beforeAircraftId).catch(function (error) {
+            if (originalParent) {
+                originalParent.insertBefore(card, originalNext);
+            }
+            window.alert(error.message);
+        });
+    });
+})();
+
+(function () {
+    const page = document.querySelector('.maintenance-control-page');
+    if (!page) {
+        return;
+    }
+
+    const canvas = page.querySelector('.mx-parking-canvas');
+    if (!canvas || canvas.dataset.canEdit !== 'true') {
+        return;
+    }
+
+    const moveUrl = canvas.dataset.aircraftMoveUrl;
+    const boardDate = canvas.dataset.boardDate || '';
+    const csrfToken = canvas.dataset.csrf;
+    const saveStatus = page.querySelector('#mxParkingSaveStatus');
+    let draggedAircraftId = '';
+
+    function findDropZone(locationKey) {
+        return Array.from(page.querySelectorAll('.mx-parking-drop-zone')).find(function (zone) {
+            return zone.dataset.locationKey === locationKey;
+        });
+    }
+
+    function setZoneState(zone) {
+        if (!zone) {
+            return;
+        }
+        const hasAircraft = Boolean(zone.querySelector('.mx-parking-aircraft-card'));
+        zone.classList.toggle('mx-parking-zone-filled', hasAircraft);
+        zone.classList.toggle('mx-parking-spot-filled', hasAircraft && zone.classList.contains('mx-parking-spot'));
+        const emptyMessage = zone.querySelector('.mx-parking-empty');
+        if (emptyMessage) {
+            emptyMessage.hidden = hasAircraft;
+        }
+    }
+
+    function updateZoneStates() {
+        page.querySelectorAll('.mx-parking-drop-zone').forEach(setZoneState);
+        resizeParkingCanvas();
+    }
+
+    function resizeParkingCanvas() {
+        const canvasTop = canvas.getBoundingClientRect().top;
+        let maxBottom = 820;
+        page.querySelectorAll('.mx-off-station, .mx-hangar-row, .mx-loadout-board').forEach(function (item) {
+            const itemBottom = item.getBoundingClientRect().bottom - canvasTop + 24;
+            if (itemBottom > maxBottom) {
+                maxBottom = itemBottom;
+            }
+        });
+        canvas.style.minHeight = Math.ceil(maxBottom) + 'px';
+    }
+
+    function createAircraftCard(aircraft) {
+        const card = document.createElement('div');
+        card.className = 'mx-parking-aircraft-card mx-parking-aircraft-' + aircraft.state;
+        card.dataset.aircraftId = aircraft.id;
+        card.dataset.aircraftSide = aircraft.side || '';
+        card.dataset.aircraftState = aircraft.state || '';
+        card.dataset.aircraftBuno = aircraft.buno || '';
+        card.dataset.aircraftLoadout = aircraft.loadout || '';
+        card.draggable = true;
+
+        const icon = document.createElement('i');
+        icon.className = 'fas fa-fighter-jet';
+        card.appendChild(icon);
+
+        const body = document.createElement('div');
+        if (aircraft.loadout) {
+            const loadout = document.createElement('small');
+            loadout.textContent = aircraft.loadout;
+            body.appendChild(loadout);
+        }
+
+        const side = document.createElement('strong');
+        side.textContent = aircraft.side || '';
+        body.appendChild(side);
+
+        if (aircraft.buno) {
+            const buno = document.createElement('span');
+            buno.textContent = aircraft.buno;
+            body.appendChild(buno);
+        }
+
+        card.appendChild(body);
+        return card;
+    }
+
+    function removeParkingCard(aircraftId) {
+        page.querySelectorAll('.mx-parking-aircraft-card[data-aircraft-id="' + aircraftId + '"]').forEach(function (card) {
+            card.remove();
+        });
+    }
+
+    function placeAircraft(aircraft) {
+        const zone = findDropZone(aircraft.location_key);
+        if (!zone) {
+            return;
+        }
+        const list = zone.querySelector('.mx-parking-drop-list') || zone;
+        list.appendChild(createAircraftCard(aircraft));
+        setZoneState(zone);
+        resizeParkingCanvas();
+    }
+
+    function updateStatusCard(aircraft) {
+        const statusCard = page.querySelector('.mx-status-aircraft-card[data-aircraft-id="' + aircraft.id + '"]');
+        if (!statusCard) {
+            return;
+        }
+        const badge = statusCard.querySelector('.mx-aircraft-location-badge');
+        if (badge) {
+            badge.textContent = aircraft.location_label || '';
+        }
+    }
+
+    function updateRosterCard(aircraft) {
+        const rosterCard = page.querySelector('.mx-aircraft-list-card[data-aircraft-id="' + aircraft.id + '"]');
+        if (!rosterCard) {
+            return;
+        }
+        const location = rosterCard.querySelector('.mx-aircraft-list-location');
+        if (location) {
+            location.textContent = aircraft.location_label || '';
+        }
+    }
+
+    function showSaveStatus(message, isError) {
+        if (!saveStatus) {
+            return;
+        }
+        saveStatus.textContent = message;
+        saveStatus.classList.toggle('mx-parking-save-error', Boolean(isError));
+    }
+
+    function moveAircraft(aircraftId, locationKey) {
+        const body = new URLSearchParams();
+        body.append('aircraft_id', aircraftId);
+        body.append('board_date', boardDate);
+        body.append('location_key', locationKey);
+        showSaveStatus('Saving parking move...', false);
+
+        fetch(moveUrl, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrfToken,
+            },
+            body: body,
+        })
+            .then(function (response) {
+                return response.json().then(function (data) {
+                    if (!response.ok) {
+                        throw new Error(data.error || 'Unable to move aircraft.');
+                    }
+                    return data;
+                });
+            })
+            .then(function (data) {
+                removeParkingCard(String(data.aircraft.id));
+                placeAircraft(data.aircraft);
+                updateStatusCard(data.aircraft);
+                updateRosterCard(data.aircraft);
+
+                if (data.displaced_aircraft) {
+                    removeParkingCard(String(data.displaced_aircraft.id));
+                    placeAircraft(data.displaced_aircraft);
+                    updateStatusCard(data.displaced_aircraft);
+                    updateRosterCard(data.displaced_aircraft);
+                }
+
+                updateZoneStates();
+                showSaveStatus('Last Updated: ' + data.updated_at, false);
+            })
+            .catch(function (error) {
+                showSaveStatus(error.message, true);
+            });
+    }
+
+    page.addEventListener('dragstart', function (event) {
+        const card = event.target.closest('[data-aircraft-id][draggable="true"]');
+        if (!card) {
+            return;
+        }
+        draggedAircraftId = card.dataset.aircraftId;
+        event.dataTransfer.effectAllowed = 'move';
+        event.dataTransfer.setData('text/plain', draggedAircraftId);
+        card.classList.add('mx-parking-dragging');
+    });
+
+    page.addEventListener('dragend', function (event) {
+        const card = event.target.closest('[data-aircraft-id]');
+        if (card) {
+            card.classList.remove('mx-parking-dragging');
+        }
+        draggedAircraftId = '';
+        page.querySelectorAll('.mx-parking-drop-ready').forEach(function (zone) {
+            zone.classList.remove('mx-parking-drop-ready');
+        });
+    });
+
+    page.querySelectorAll('.mx-parking-drop-zone').forEach(function (zone) {
+        zone.addEventListener('dragover', function (event) {
+            if (!draggedAircraftId) {
+                return;
+            }
+            event.preventDefault();
+            event.dataTransfer.dropEffect = 'move';
+            zone.classList.add('mx-parking-drop-ready');
+        });
+
+        zone.addEventListener('dragleave', function (event) {
+            if (!zone.contains(event.relatedTarget)) {
+                zone.classList.remove('mx-parking-drop-ready');
+            }
+        });
+
+        zone.addEventListener('drop', function (event) {
+            event.preventDefault();
+            zone.classList.remove('mx-parking-drop-ready');
+            const aircraftId = event.dataTransfer.getData('text/plain') || draggedAircraftId;
+            if (!aircraftId) {
+                return;
+            }
+            moveAircraft(aircraftId, zone.dataset.locationKey);
+        });
+    });
+
+    updateZoneStates();
+})();
+</script>
+<script src="{% static 'js/mx-node-editor.js' %}?v=2" defer></script>
+{% endblock content %}

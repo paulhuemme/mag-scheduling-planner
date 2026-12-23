@@ -1,0 +1,39 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="planner-page-title">{% if event %}Edit Event{% else %}Add Event{% endif %}</h1>
+                </div>
+                <a href="{% url 'events:home' %}" class="btn btn-outline-light">
+                    <i class="fas fa-arrow-left"></i> Back
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        <form method="post" class="events-form-panel">
+            {% csrf_token %}
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.name == 'start_time' or field.name == 'end_time' %}
+                    <div class="form-text">Use 24-hour time.</div>
+                    {% endif %}
+                    {% for error in field.errors %}
+                        <div class="text-danger">{{ error }}</div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+            <button type="submit" class="btn btn-dark">
+                <i class="fas fa-save"></i> {% if event %}Update Event{% else %}Save Event{% endif %}
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

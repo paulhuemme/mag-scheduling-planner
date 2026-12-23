@@ -1,0 +1,1236 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page events-node-editor-page">
+    <section class="events-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">S-1 Rosters</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{% url 'events:home' %}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-arrow-left"></i> Back to Schedule
+                    </a>
+                    <a href="{{ roster_archive_url }}" class="btn btn-outline-light">
+                        <i class="fas fa-archive"></i> Archive
+                    </a>
+                    {% if can_edit_rosters %}
+                    <a href="{% url 'events:roster' %}?section=pilots" class="btn btn-outline-light">
+                        <i class="fas fa-user-edit"></i> Edit Pilots
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container-fluid events-content events-rosters-content pb-5">
+        {% if messages %}
+        <div class="row justify-content-center mt-3">
+            <div class="col-lg-11 col-md-12">
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <div
+            class="events-rosters-dashboard {% if not can_edit_rosters %}events-rosters-dashboard-readonly{% endif %}"
+            data-move-url="{% url 'events:roster-move-pilot' %}"
+            data-selected-event-id="{% if editing_event %}{{ editing_event.id }}{% endif %}">
+            <aside class="events-rosters-left">
+                <section class="events-rosters-master" data-roster-master="true">
+                    <div class="events-rosters-panel-heading">
+                        <span>Master Roster</span>
+                        <strong>{{ personnel|length }} Personnel</strong>
+                        <a href="{% url 'events:roster-master-excel' %}" class="btn btn-sm btn-warning" aria-label="Download Master Roster as Excel">Excel</a>
+                    </div>
+                    <div class="events-rosters-master-list">
+                        {% for group in personnel_groups %}
+                        <section class="events-roster-category-group" style="border-left: 5px solid {{ group.color }};">
+                            <div class="events-roster-category-heading">
+                                <span>{{ group.name }}</span>
+                                <small>{{ group.items|length }}</small>
+                            </div>
+                            <div class="events-roster-category-person-list">
+                                {% for item in group.items %}
+                                {% include 'events/partials/personnel_node.html' with person=item.personnel event_count=item.event_count source_event_id='' is_master=True %}
+                                {% endfor %}
+                            </div>
+                        </section>
+                        {% empty %}
+                        <p class="empty-text">No active personnel are in the master roster.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="events-rosters-master events-roster-node-tray">
+                    <div class="events-rosters-panel-heading">
+                        <span>Roster Nodes</span>
+                        <strong>{{ roster_events|length }} Nodes</strong>
+                    </div>
+                    {% if can_edit_rosters %}
+                    <div class="events-roster-node-actions">
+                        <button type="button" class="btn btn-sm btn-dark" id="eventsRosterNewNodeButton">
+                            <i class="fas fa-plus"></i> New Node
+                        </button>
+                    </div>
+                    {% endif %}
+                    <div class="events-roster-node-list">
+                        {% for roster_event in roster_events %}
+                        <div class="events-roster-template-row">
+                            <button
+                                type="button"
+                                class="events-roster-template-node"
+                                data-roster-select
+                                data-roster-event-id="{{ roster_event.id }}"
+                                data-title="{{ roster_event.title|escape }}"
+                                data-description="{{ roster_event.description|default_if_none:''|escape }}"
+                                data-exercise-id="{% if roster_event.exercise_id %}{{ roster_event.exercise_id }}{% endif %}"
+                                data-color="{{ roster_event.color }}"
+                                style="border-left-color: {{ roster_event.color }};">
+                                <strong>{{ roster_event.title }}</strong>
+                                <span>Total People: {{ roster_event.members.count }}</span>
+                            </button>
+                        </div>
+                        {% empty %}
+                        <p class="empty-text">No roster nodes.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                {% if can_edit_rosters %}
+                <section class="events-rosters-form-card events-roster-personnel-panel">
+                    <div class="events-rosters-panel-heading">
+                        <span>Personnel</span>
+                        <strong>Add Person</strong>
+                    </div>
+                    <form method="post" class="events-roster-compact-form events-roster-dependent-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="personnel">
+                        {% for field in personnel_form %}
+                        <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                            {% if field.name == 'is_active' %}
+                            {{ field }}
+                            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {% else %}
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% endif %}
+                            {% for error in field.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-sm btn-dark">
+                            <i class="fas fa-user-plus"></i> Add Personnel
+                        </button>
+                    </form>
+                </section>
+
+                <section class="events-rosters-form-card events-roster-category-panel">
+                    <div class="events-rosters-panel-heading">
+                        <span>Categories</span>
+                        <strong>Add Category</strong>
+                    </div>
+                    <form method="post" class="events-roster-compact-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="personnel_category">
+                        {% for field in category_form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-sm btn-dark">
+                            <i class="fas fa-plus"></i> Add Category
+                        </button>
+                    </form>
+                    <div class="events-roster-category-list">
+                        {% for category in personnel_categories %}
+                        <article class="events-roster-category-row" style="border-left-color: {{ category.color }};">
+                            <span class="pilot-color-dot" style="background: {{ category.color }};"></span>
+                            <strong>{{ category.name }}</strong>
+                            <form method="post" action="{% url 'events:personnel-category-delete' category.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="events-roster-category-delete" aria-label="Remove {{ category.name }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </article>
+                        {% empty %}
+                        <p class="empty-text">No categories.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="events-rosters-form-card events-roster-category-panel">
+                    <div class="events-rosters-panel-heading">
+                        <span>Subcategories</span>
+                        <strong>Add Subcategory</strong>
+                    </div>
+                    <form method="post" class="events-roster-compact-form events-roster-dependent-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="personnel_subcategory">
+                        {% for field in subcategory_form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-sm btn-dark">
+                            <i class="fas fa-plus"></i> Add Subcategory
+                        </button>
+                    </form>
+                    <div class="events-roster-category-list">
+                        {% for subcategory in personnel_subcategories %}
+                        <article class="events-roster-category-row" style="border-left-color: {{ subcategory.color }};">
+                            <span class="pilot-color-dot" style="background: {{ subcategory.color }};"></span>
+                            <div>
+                                <strong>{{ subcategory.name }}</strong>
+                                <small>{{ subcategory.category.name }}</small>
+                            </div>
+                            <form method="post" action="{% url 'events:personnel-subcategory-delete' subcategory.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="events-roster-category-delete" aria-label="Remove {{ subcategory.name }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </article>
+                        {% empty %}
+                        <p class="empty-text">No subcategories.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="events-rosters-form-card events-roster-category-panel">
+                    <div class="events-rosters-panel-heading">
+                        <span>Qualifications</span>
+                        <strong>Add Qualification</strong>
+                    </div>
+                    <form method="post" class="events-roster-compact-form events-roster-dependent-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="personnel_qualification">
+                        {% for field in qualification_form %}
+                        <div class="mb-3">
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% for error in field.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-sm btn-dark">
+                            <i class="fas fa-plus"></i> Add Qualification
+                        </button>
+                    </form>
+                    <div class="events-roster-category-list">
+                        {% for qualification in personnel_qualifications %}
+                        <article class="events-roster-category-row" style="border-left-color: {{ qualification.color }};">
+                            <span class="pilot-color-dot" style="background: {{ qualification.color }};"></span>
+                            <div>
+                                <strong>{{ qualification.name }}</strong>
+                                <small>{{ qualification.category.name }}</small>
+                            </div>
+                            <form method="post" action="{% url 'events:personnel-qualification-delete' qualification.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="events-roster-category-delete" aria-label="Remove {{ qualification.name }}">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </form>
+                        </article>
+                        {% empty %}
+                        <p class="empty-text">No qualifications.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+                {% endif %}
+            </aside>
+
+            <main class="events-rosters-board">
+                <section class="events-roster-dashboard-toolbar">
+                    <div>
+                        <span>Roster Dashboard</span>
+                        <strong>Drag personnel into roster nodes</strong>
+                    </div>
+                    <small>Click a roster node to edit it on the right.</small>
+                </section>
+
+                <section class="events-rosters-event-grid">
+                    {% for roster_event in roster_events %}
+                    <article
+                        class="events-roster-event-card"
+                        data-roster-select
+                        data-roster-event-id="{{ roster_event.id }}"
+                        data-title="{{ roster_event.title|escape }}"
+                        data-description="{{ roster_event.description|default_if_none:''|escape }}"
+                        data-exercise-id="{% if roster_event.exercise_id %}{{ roster_event.exercise_id }}{% endif %}"
+                        data-color="{{ roster_event.color }}"
+                        style="border-top-color: {{ roster_event.color }};">
+                        <header>
+                            <div>
+                                <h2>{{ roster_event.title }}</h2>
+                            </div>
+                            <div class="events-roster-card-actions">
+                                <a href="{% url 'events:roster-excel' roster_event.id %}" class="btn btn-sm btn-warning" data-roster-no-select aria-label="Download {{ roster_event.title }} as Excel">Excel</a>
+                                {% if can_edit_rosters %}
+                                <form method="post" action="{% url 'events:roster-event-delete' roster_event.id %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="shop" value="{{ selected_shop_name }}">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Archive" data-roster-no-select>
+                                        <i class="fas fa-archive"></i> Archive
+                                    </button>
+                                </form>
+                                {% endif %}
+                            </div>
+                        </header>
+                        <div class="events-roster-event-meta">
+                            {% if roster_event.exercise %}
+                            <span><i class="far fa-calendar-check"></i> {{ roster_event.exercise.title }}</span>
+                            {% endif %}
+                        </div>
+                        {% if roster_event.description %}
+                        <p>{{ roster_event.description }}</p>
+                        {% endif %}
+                        <div class="events-roster-member-list" data-roster-event-id="{{ roster_event.id }}">
+                            {% for group in roster_event.member_category_groups %}
+                            <section
+                                class="events-roster-member-category-group"
+                                data-member-category-id="{{ group.key }}"
+                                data-member-category-name="{{ group.name|escape }}"
+                                data-member-category-color="{{ group.color }}"
+                                style="border-left-color: {{ group.color }};">
+                                <div class="events-roster-member-category-heading">
+                                    <span>{{ group.name }}</span>
+                                    <small>{{ group.members|length }}</small>
+                                </div>
+                                <div class="events-roster-member-category-list">
+                                    {% for member in group.members %}
+                                    {% if member.personnel %}
+                                    {% include 'events/partials/personnel_node.html' with person=member.personnel event_count=member.roster_count source_event_id=roster_event.id is_master=False can_remove=True %}
+                                    {% elif member.pilot %}
+                                    <div
+                                        class="events-roster-person-node events-roster-member-node"
+                                        {% if can_edit_rosters %}draggable="true"{% endif %}
+                                        data-personnel-id=""
+                                        data-personnel-name="{{ member.pilot.name }}"
+                                        data-category-id=""
+                                        data-category-name="Pilot"
+                                        data-category-color="#f0c04c"
+                                        data-qualification-id=""
+                                        data-qualification-name="{% if member.pilot.qualification %}{{ member.pilot.get_qualification_display|escape }}{% endif %}"
+                                        data-pilot-id="{{ member.pilot.id }}"
+                                        data-personnel-color="{{ member.pilot.color }}"
+                                        data-roster-count="{{ member.roster_count|default:1 }}"
+                                        data-source-event-id="{{ roster_event.id }}">
+                                        <span class="pilot-color-dot" style="background: {{ member.pilot.color }};"></span>
+                                        <div class="events-roster-person-copy">
+                                            <strong>{{ member.pilot.name }}</strong>
+                                            <small class="events-roster-person-category-label">Pilot</small>
+                                            {% if member.pilot.qualification %}
+                                            <small class="events-roster-person-qualification-label">{{ member.pilot.get_qualification_display }}</small>
+                                            {% endif %}
+                                            <small class="events-roster-scheduled-status">Scheduled [{{ member.roster_count|default:1 }}]</small>
+                                        </div>
+                                        {% if can_edit_rosters %}
+                                        <button type="button" class="events-roster-remove-person" aria-label="Return {{ member.pilot.name }} to master roster">
+                                            <i class="fas fa-times"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+                                    {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </section>
+                            {% empty %}
+                            <p class="events-roster-empty">Drop personnel here.</p>
+                            {% endfor %}
+                        </div>
+                    </article>
+                    {% empty %}
+                    <p class="empty-text">No roster events have been created yet.</p>
+                    {% endfor %}
+                </section>
+            </main>
+
+            {% if can_edit_rosters %}
+            <aside class="events-rosters-node-editor">
+                <section class="events-rosters-form-card">
+                    <div class="events-rosters-panel-heading">
+                        <span>Selected Node</span>
+                        <strong id="eventsRosterSelectedTitle">{% if editing_event %}{{ editing_event.title }}{% else %}New Roster Node{% endif %}</strong>
+                    </div>
+                    <section class="events-roster-selected-stats" id="eventsRosterSelectedStats" hidden>
+                        <div class="events-roster-stat-grid">
+                            <div>
+                                <strong id="eventsRosterStatTotal">0</strong>
+                                <span>Total People</span>
+                            </div>
+                            <div>
+                                <strong id="eventsRosterStatQualified">0</strong>
+                                <span>Qualified</span>
+                            </div>
+                            <div>
+                                <strong id="eventsRosterStatUnqualified">0</strong>
+                                <span>No Qualification</span>
+                            </div>
+                        </div>
+                        <div class="events-roster-stat-breakdowns">
+                            <section>
+                                <h3>Qualifications</h3>
+                                <div id="eventsRosterQualificationStats" class="events-roster-stat-list"></div>
+                            </section>
+                            <section>
+                                <h3>Categories</h3>
+                                <div id="eventsRosterCategoryStats" class="events-roster-stat-list"></div>
+                            </section>
+                        </div>
+                    </section>
+                    <form method="post" class="events-roster-event-form" id="eventsRosterNodeForm">
+                        {% csrf_token %}
+                        <input type="hidden" name="form_type" value="roster_event">
+                        <input type="hidden" name="roster_event_id" id="eventsRosterEventId" value="{% if editing_event %}{{ editing_event.id }}{% endif %}">
+                        {% for field in form %}
+                        <div class="{% if field.name == 'is_active' %}form-check events-roster-check{% else %}mb-3{% endif %}">
+                            {% if field.name == 'is_active' %}
+                            {{ field }}
+                            <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {% else %}
+                            <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                            {{ field }}
+                            {% endif %}
+                            {% for error in field.errors %}
+                            <div class="text-danger">{{ error }}</div>
+                            {% endfor %}
+                        </div>
+                        {% endfor %}
+                        <div class="events-roster-form-actions">
+                            <button type="submit" class="btn btn-sm btn-dark">
+                                <i class="fas fa-save"></i> Save Node
+                            </button>
+                        </div>
+                    </form>
+                </section>
+            </aside>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+{% if can_edit_rosters %}
+<div class="events-roster-confirm-modal d-none" id="eventsRosterConfirmModal" role="dialog" aria-modal="true" aria-labelledby="eventsRosterConfirmTitle">
+    <div class="events-roster-confirm-card">
+        <span>Confirm Roster Assignment</span>
+        <h2 id="eventsRosterConfirmTitle">Add to two rosters?</h2>
+        <p id="eventsRosterConfirmMessage">This person is already on another roster.</p>
+        <div>
+            <button type="button" class="btn btn-outline-dark" id="eventsRosterConfirmCancel">Cancel</button>
+            <button type="button" class="btn btn-dark" id="eventsRosterConfirmApply">Add Anyway</button>
+        </div>
+    </div>
+</div>
+
+<div class="events-roster-person-modal d-none" id="eventsRosterPersonModal" role="dialog" aria-modal="true" aria-labelledby="eventsRosterPersonModalTitle">
+    <div class="events-roster-person-modal-card">
+        <div class="events-roster-person-modal-heading">
+            <span>Personnel Details</span>
+            <button type="button" id="eventsRosterPersonModalClose" aria-label="Close personnel details">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <h2 id="eventsRosterPersonModalTitle">Personnel</h2>
+        <form method="post" class="events-roster-person-modal-form events-roster-dependent-form" id="eventsRosterPersonDetailForm">
+            {% csrf_token %}
+            <input type="hidden" name="form_type" value="personnel_category_update">
+            <input type="hidden" name="personnel_id" id="eventsRosterPersonDetailId" value="">
+            <input type="hidden" name="shop" value="{{ selected_shop_name }}">
+            <label>
+                Category
+                <select name="category_id" class="form-select" id="eventsRosterPersonCategory">
+                    <option value="">Uncategorized</option>
+                    {% for category in personnel_categories %}
+                    <option value="{{ category.id }}" data-category-color="{{ category.color }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Subcategory
+                <select name="subcategory_id" class="form-select" id="eventsRosterPersonSubcategory">
+                    <option value="">No Subcategory</option>
+                    {% for subcategory in personnel_subcategories %}
+                    <option value="{{ subcategory.id }}" data-category-id="{{ subcategory.category_id }}">{{ subcategory.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                Qualification
+                <select name="qualification_id" class="form-select" id="eventsRosterPersonQualification">
+                    <option value="">No Qualification</option>
+                    {% for qualification in personnel_qualifications %}
+                    <option value="{{ qualification.id }}" data-category-id="{{ qualification.category_id }}">{{ qualification.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <div class="events-roster-person-modal-actions">
+                <button type="button" class="btn btn-outline-dark" id="eventsRosterPersonModalCancel">Close</button>
+            </div>
+        </form>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const dashboard = document.querySelector('.events-rosters-dashboard');
+    if (!dashboard) {
+        return;
+    }
+    const moveUrl = dashboard.dataset.moveUrl;
+    const csrfToken = '{{ csrf_token }}';
+    const confirmModal = document.getElementById('eventsRosterConfirmModal');
+    const confirmMessage = document.getElementById('eventsRosterConfirmMessage');
+    const confirmCancel = document.getElementById('eventsRosterConfirmCancel');
+    const confirmApply = document.getElementById('eventsRosterConfirmApply');
+    const personModal = document.getElementById('eventsRosterPersonModal');
+    const personModalTitle = document.getElementById('eventsRosterPersonModalTitle');
+    const personModalClose = document.getElementById('eventsRosterPersonModalClose');
+    const personModalCancel = document.getElementById('eventsRosterPersonModalCancel');
+    const personDetailForm = document.getElementById('eventsRosterPersonDetailForm');
+    const personDetailId = document.getElementById('eventsRosterPersonDetailId');
+    const personCategorySelect = document.getElementById('eventsRosterPersonCategory');
+    const personSubcategorySelect = document.getElementById('eventsRosterPersonSubcategory');
+    const personQualificationSelect = document.getElementById('eventsRosterPersonQualification');
+    const selectedStats = document.getElementById('eventsRosterSelectedStats');
+    const statTotal = document.getElementById('eventsRosterStatTotal');
+    const statQualified = document.getElementById('eventsRosterStatQualified');
+    const statUnqualified = document.getElementById('eventsRosterStatUnqualified');
+    const qualificationStats = document.getElementById('eventsRosterQualificationStats');
+    const categoryStats = document.getElementById('eventsRosterCategoryStats');
+    const selectedEventId = dashboard.dataset.selectedEventId || '';
+    let draggedNode = null;
+    let rosterDragStarted = false;
+    let pendingRosterMove = null;
+    let personDetailSaveInFlight = false;
+    let personDetailNeedsSave = false;
+
+    initRosterNodeEditor();
+    initRosterDependentForms();
+    initPersonnelDetailModal();
+    document.querySelectorAll('.events-roster-dependent-form select').forEach(function (select) {
+        ['click', 'mousedown', 'touchstart', 'dragstart'].forEach(function (eventName) {
+            select.addEventListener(eventName, function (event) {
+                event.stopPropagation();
+            });
+        });
+    });
+    document.querySelectorAll('.events-roster-person-node[draggable="true"]').forEach(bindRosterDrag);
+    document.querySelectorAll('.events-roster-event-card, [data-roster-master="true"]').forEach(function (target) {
+        target.addEventListener('dragover', function (event) {
+            event.preventDefault();
+            target.classList.add('events-roster-drop-ready');
+        });
+        target.addEventListener('dragleave', function () {
+            target.classList.remove('events-roster-drop-ready');
+        });
+        target.addEventListener('drop', function (event) {
+            event.preventDefault();
+            target.classList.remove('events-roster-drop-ready');
+            if (!draggedNode) {
+                return;
+            }
+            const targetEventId = target.dataset.rosterEventId || '';
+            movePersonnel(draggedNode, targetEventId);
+        });
+    });
+    document.querySelectorAll('.events-roster-remove-person').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const node = button.closest('.events-roster-person-node');
+            if (node) {
+                movePersonnel(node, '');
+            }
+        });
+    });
+    if (confirmCancel) {
+        confirmCancel.addEventListener('click', closeRosterConfirm);
+    }
+    if (confirmApply) {
+        confirmApply.addEventListener('click', function () {
+            if (!pendingRosterMove) {
+                closeRosterConfirm();
+                return;
+            }
+            const move = pendingRosterMove;
+            closeRosterConfirm();
+            movePersonnel(move.node, move.targetEventId, true);
+        });
+    }
+
+    function initRosterNodeEditor() {
+        const editorForm = document.getElementById('eventsRosterNodeForm');
+        const selectedTitle = document.getElementById('eventsRosterSelectedTitle');
+        const eventIdInput = document.getElementById('eventsRosterEventId');
+        const newNodeButton = document.getElementById('eventsRosterNewNodeButton');
+        const selectableNodes = Array.from(document.querySelectorAll('[data-roster-select]'));
+        if (!editorForm || !eventIdInput) {
+            return;
+        }
+
+        selectableNodes.forEach(function (node) {
+            node.addEventListener('click', function (event) {
+                if (event.target.closest('[data-roster-no-select]')) {
+                    return;
+                }
+                selectRosterNode(node);
+            });
+        });
+        if (newNodeButton) {
+            newNodeButton.addEventListener('click', clearRosterNodeEditor);
+        }
+        if (selectedEventId) {
+            const selectedNode = selectableNodes.find(function (node) {
+                return String(node.dataset.rosterEventId || '') === String(selectedEventId);
+            });
+            if (selectedNode) {
+                selectRosterNode(selectedNode);
+            }
+        }
+
+        function selectRosterNode(node) {
+            const id = node.dataset.rosterEventId || '';
+            eventIdInput.value = id;
+            setRosterField('title', node.dataset.title || '');
+            setRosterField('description', node.dataset.description || '');
+            setRosterField('exercise', node.dataset.exerciseId || '');
+            setRosterField('color', node.dataset.color || '#f0c04c');
+            if (selectedTitle) {
+                selectedTitle.textContent = node.dataset.title || 'Selected Roster Node';
+            }
+            document.querySelectorAll('[data-roster-select]').forEach(function (candidate) {
+                candidate.classList.toggle(
+                    'events-roster-node-selected',
+                    String(candidate.dataset.rosterEventId || '') === String(id)
+                );
+            });
+            renderSelectedRosterStats(id);
+            const firstField = editorForm.querySelector('[name="title"]');
+            if (firstField) {
+                firstField.focus({preventScroll: true});
+            }
+        }
+
+        function clearRosterNodeEditor() {
+            eventIdInput.value = '';
+            setRosterField('title', '');
+            setRosterField('description', '');
+            setRosterField('exercise', '');
+            setRosterField('color', '#f0c04c');
+            if (selectedTitle) {
+                selectedTitle.textContent = 'New Roster Node';
+            }
+            document.querySelectorAll('[data-roster-select]').forEach(function (candidate) {
+                candidate.classList.remove('events-roster-node-selected');
+            });
+            renderSelectedRosterStats('');
+            const firstField = editorForm.querySelector('[name="title"]');
+            if (firstField) {
+                firstField.focus();
+            }
+        }
+
+        function setRosterField(name, value) {
+            const field = editorForm.querySelector('[name="' + name + '"]');
+            if (!field) {
+                return;
+            }
+            if (field.type === 'checkbox') {
+                field.checked = Boolean(value);
+                return;
+            }
+            field.value = value;
+        }
+    }
+
+    function initRosterDependentForms() {
+        document.querySelectorAll('.events-roster-dependent-form').forEach(function (form) {
+            syncRosterDependentForm(form);
+            form.querySelectorAll('select').forEach(function (select) {
+                select.addEventListener('change', function () {
+                    syncRosterDependentForm(form);
+                });
+            });
+        });
+    }
+
+    function syncRosterDependentForm(form) {
+        const categorySelect = form.querySelector('[name="category"], [name="category_id"]');
+        const subcategorySelect = form.querySelector('[name="subcategory"], [name="subcategory_id"]');
+        const qualificationSelect = form.querySelector('[name="qualification"], [name="qualification_id"]');
+        const categoryId = categorySelect ? categorySelect.value : '';
+        if (subcategorySelect) {
+            filterOptions(subcategorySelect, function (option) {
+                return !categoryId || !option.dataset.categoryId || option.dataset.categoryId === categoryId;
+            });
+        }
+        if (qualificationSelect) {
+            filterOptions(qualificationSelect, function (option) {
+                return !categoryId || !option.dataset.categoryId || option.dataset.categoryId === categoryId;
+            });
+        }
+    }
+
+    function filterOptions(select, shouldShow) {
+        Array.from(select.options).forEach(function (option) {
+            if (!option.value) {
+                option.hidden = false;
+                option.disabled = false;
+                return;
+            }
+            const visible = shouldShow(option);
+            option.hidden = !visible;
+            option.disabled = !visible;
+            if (!visible && option.selected) {
+                select.value = '';
+            }
+        });
+    }
+
+    function bindRosterDrag(node) {
+        node.addEventListener('dragstart', function (event) {
+            rosterDragStarted = true;
+            draggedNode = node;
+            event.dataTransfer.effectAllowed = 'move';
+            event.dataTransfer.setData('text/plain', node.dataset.personnelId || node.dataset.pilotId || '');
+            node.classList.add('events-roster-person-dragging');
+        });
+        node.addEventListener('dragend', function () {
+            node.classList.remove('events-roster-person-dragging');
+            draggedNode = null;
+            window.setTimeout(function () {
+                rosterDragStarted = false;
+            }, 0);
+        });
+    }
+
+    function initPersonnelDetailModal() {
+        if (!personModal || !personDetailForm || !personDetailId) {
+            return;
+        }
+        dashboard.addEventListener('click', function (event) {
+            const node = event.target.closest('.events-roster-master-node');
+            if (!node || !dashboard.contains(node)) {
+                return;
+            }
+            if (rosterDragStarted || event.target.closest('button, form, select, input, textarea, a')) {
+                return;
+            }
+            openPersonnelDetailModal(node);
+        });
+        [personModalClose, personModalCancel].forEach(function (button) {
+            if (button) {
+                button.addEventListener('click', closePersonnelDetailModal);
+            }
+        });
+        personModal.addEventListener('click', function (event) {
+            if (event.target === personModal) {
+                closePersonnelDetailModal();
+            }
+        });
+        personModal.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closePersonnelDetailModal();
+            }
+        });
+        personDetailForm.addEventListener('submit', function (event) {
+            event.preventDefault();
+            submitPersonnelDetailProfile();
+        });
+        [personCategorySelect, personSubcategorySelect, personQualificationSelect].forEach(function (select) {
+            if (!select) {
+                return;
+            }
+            select.addEventListener('change', function () {
+                syncRosterDependentForm(personDetailForm);
+                applyPersonnelProfileUpdate(buildPersonnelProfileFromModal());
+                submitPersonnelDetailProfile();
+            });
+        });
+    }
+
+    function openPersonnelDetailModal(node) {
+        personDetailId.value = node.dataset.personnelId || '';
+        if (personModalTitle) {
+            personModalTitle.textContent = node.dataset.personnelName || 'Personnel';
+        }
+        if (personCategorySelect) {
+            personCategorySelect.value = node.dataset.categoryId || '';
+        }
+        if (personSubcategorySelect) {
+            personSubcategorySelect.value = node.dataset.subcategoryId || '';
+        }
+        if (personQualificationSelect) {
+            personQualificationSelect.value = node.dataset.qualificationId || '';
+        }
+        syncRosterDependentForm(personDetailForm);
+        personModal.classList.remove('d-none');
+        personModal.classList.add('events-roster-person-modal-active');
+        personModal.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('events-roster-modal-open');
+        personModal.setAttribute('tabindex', '-1');
+        const firstSelect = personDetailForm.querySelector('select');
+        if (firstSelect) {
+            firstSelect.focus({preventScroll: true});
+        }
+    }
+
+    function closePersonnelDetailModal() {
+        if (personModal) {
+            personModal.classList.add('d-none');
+            personModal.classList.remove('events-roster-person-modal-active');
+            personModal.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('events-roster-modal-open');
+        }
+    }
+
+    async function submitPersonnelDetailProfile() {
+        if (!personDetailForm || !personDetailId || !personDetailId.value) {
+            return;
+        }
+        if (personDetailSaveInFlight) {
+            personDetailNeedsSave = true;
+            return;
+        }
+        personDetailSaveInFlight = true;
+        const body = new URLSearchParams(new FormData(personDetailForm));
+        const response = await fetch(personDetailForm.action || window.location.href, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            },
+            body: body.toString(),
+        });
+        let data = {};
+        try {
+            data = await response.json();
+        } catch (error) {
+            data = {};
+        }
+        personDetailSaveInFlight = false;
+        if (!response.ok || data.error) {
+            showRosterMessage(data.error || 'Personnel details could not be saved.', true);
+            return;
+        }
+        if (data.personnel) {
+            applyPersonnelProfileUpdate(data.personnel);
+            if (String(personDetailId.value) === String(data.personnel.personnel_id || '')) {
+                setSelectValue(personCategorySelect, data.personnel.category_id || '');
+                setSelectValue(personSubcategorySelect, data.personnel.subcategory_id || '');
+                setSelectValue(personQualificationSelect, data.personnel.qualification_id || '');
+                syncRosterDependentForm(personDetailForm);
+            }
+        }
+        if (personDetailNeedsSave) {
+            personDetailNeedsSave = false;
+            submitPersonnelDetailProfile();
+        }
+    }
+
+    function buildPersonnelProfileFromModal() {
+        const categoryName = getSelectedOptionText(personCategorySelect);
+        const subcategoryName = getSelectedOptionText(personSubcategorySelect);
+        const qualificationName = getSelectedOptionText(personQualificationSelect);
+        return {
+            personnel_id: personDetailId ? personDetailId.value : '',
+            category_id: personCategorySelect ? personCategorySelect.value : '',
+            category_name: categoryName,
+            category_color: getSelectedOptionData(personCategorySelect, 'categoryColor') || '#f0c04c',
+            subcategory_id: personSubcategorySelect ? personSubcategorySelect.value : '',
+            subcategory_name: subcategoryName,
+            qualification_id: personQualificationSelect ? personQualificationSelect.value : '',
+            qualification_name: qualificationName,
+        };
+    }
+
+    function getSelectedOptionText(select) {
+        if (!select || !select.value || !select.selectedOptions.length) {
+            return '';
+        }
+        return select.selectedOptions[0].textContent.trim();
+    }
+
+    function getSelectedOptionData(select, key) {
+        if (!select || !select.value || !select.selectedOptions.length) {
+            return '';
+        }
+        return select.selectedOptions[0].dataset[key] || '';
+    }
+
+    function setSelectValue(select, value) {
+        if (select) {
+            select.value = value;
+        }
+    }
+
+    function getPersonnelNodeBody(node) {
+        return node.querySelector('.events-roster-person-copy') || node.querySelector('div');
+    }
+
+    function setPersonnelNodeLine(node, className, text) {
+        const body = getPersonnelNodeBody(node);
+        if (!body) {
+            return;
+        }
+        let line = body.querySelector('.' + className);
+        if (!text) {
+            if (line) {
+                line.remove();
+            }
+            return;
+        }
+        if (!line) {
+            line = document.createElement('small');
+            line.className = className;
+            const scheduledStatus = body.querySelector('.events-roster-scheduled-status');
+            if (scheduledStatus) {
+                body.insertBefore(line, scheduledStatus);
+            } else {
+                body.appendChild(line);
+            }
+        }
+        line.textContent = text;
+        line.hidden = false;
+    }
+
+    function updatePersonnelNodeDetailLines(node) {
+        setPersonnelNodeLine(node, 'events-roster-person-category-label', getPersonnelNodeCategoryLabel(node));
+        setPersonnelNodeLine(node, 'events-roster-person-qualification-label', node.dataset.qualificationName || '');
+        const dot = node.querySelector('.pilot-color-dot');
+        if (dot && node.dataset.personnelColor) {
+            dot.style.background = node.dataset.personnelColor;
+        }
+    }
+
+    function getPersonnelNodeCategoryLabel(node) {
+        if (node && node.dataset.pilotId) {
+            return 'Pilot';
+        }
+        return node ? (node.dataset.categoryName || '') : '';
+    }
+
+    function updatePersonnelNodeScheduledStatus(node, rosterCount) {
+        const count = Number(rosterCount || 0);
+        const body = getPersonnelNodeBody(node);
+        if (!body) {
+            return;
+        }
+        let status = body.querySelector('.events-roster-scheduled-status');
+        if (!status) {
+            status = document.createElement('small');
+            status.className = 'events-roster-scheduled-status';
+            body.appendChild(status);
+        }
+        status.textContent = count ? 'Scheduled [' + count + ']' : '';
+        status.hidden = count === 0;
+    }
+
+    function applyPersonnelProfileUpdate(profile) {
+        if (!profile || !profile.personnel_id) {
+            return;
+        }
+        document.querySelectorAll('.events-roster-person-node[data-personnel-id="' + profile.personnel_id + '"]').forEach(function (node) {
+            node.dataset.categoryId = profile.category_id || '';
+            node.dataset.categoryName = profile.category_name || '';
+            node.dataset.categoryColor = profile.category_color || '#f0c04c';
+            node.dataset.subcategoryId = profile.subcategory_id || '';
+            node.dataset.qualificationId = profile.qualification_id || '';
+            node.dataset.qualificationName = profile.qualification_name || '';
+            updatePersonnelNodeDetailLines(node);
+        });
+        refreshSelectedRosterStats();
+    }
+
+    async function movePersonnel(node, targetEventId, confirmed) {
+        const body = new URLSearchParams();
+        body.set('personnel_id', node.dataset.personnelId || '');
+        body.set('pilot_id', node.dataset.pilotId || '');
+        body.set('source_event_id', node.dataset.sourceEventId || '');
+        body.set('target_event_id', targetEventId || '');
+        if (confirmed) {
+            body.set('confirm_multi_roster', 'true');
+        }
+        const response = await fetch(moveUrl, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8',
+            },
+            body: body.toString(),
+        });
+        const data = await response.json();
+        if (data && data.requires_confirmation) {
+            openRosterConfirm(data.message || 'This person is already on another roster.', node, targetEventId);
+            return;
+        }
+        if (!response.ok || data.error) {
+            showRosterMessage(data.error || 'Roster move failed.', true);
+            return;
+        }
+        applyRosterMove(node, data);
+    }
+
+    function applyRosterMove(node, data) {
+        const sourceEventId = node.dataset.sourceEventId || '';
+        if (node.dataset.sourceEventId && !data.confirmed_multi_roster) {
+            const oldList = node.closest('.events-roster-member-list');
+            node.remove();
+            updateRosterEmptyState(oldList);
+        }
+        updatePersonnelRosterCount(data.personnel_id, data.roster_count);
+        if (sourceEventId) {
+            refreshRosterNodeCount(sourceEventId);
+        }
+        if (!data.target_event_id) {
+            return;
+        }
+        const targetList = document.querySelector('.events-roster-member-list[data-roster-event-id="' + data.target_event_id + '"]');
+        if (!targetList) {
+            return;
+        }
+        if (data.personnel_id && targetList.querySelector('[data-personnel-id="' + data.personnel_id + '"]')) {
+            updateRosterEmptyState(targetList);
+            refreshRosterNodeCount(data.target_event_id);
+            return;
+        }
+        const newNode = node.cloneNode(true);
+        newNode.dataset.personnelId = data.personnel_id || node.dataset.personnelId || '';
+        newNode.dataset.personnelName = data.personnel_name || node.dataset.personnelName || '';
+        newNode.dataset.pilotId = data.pilot_id || node.dataset.pilotId || '';
+        newNode.dataset.personnelColor = data.personnel_color || node.dataset.personnelColor || '';
+        newNode.dataset.categoryId = data.category_id || node.dataset.categoryId || '';
+        newNode.dataset.categoryName = data.category_name || node.dataset.categoryName || '';
+        newNode.dataset.categoryColor = data.category_color || node.dataset.categoryColor || '#f0c04c';
+        newNode.dataset.qualificationId = data.qualification_id || node.dataset.qualificationId || '';
+        newNode.dataset.qualificationName = data.qualification_name || node.dataset.qualificationName || '';
+        newNode.dataset.sourceEventId = data.target_event_id;
+        newNode.dataset.rosterCount = data.roster_count || '1';
+        newNode.classList.add('events-roster-member-node');
+        newNode.classList.remove('events-roster-master-node');
+        newNode.setAttribute('draggable', 'true');
+        const deleteForm = newNode.querySelector('.events-roster-person-delete-form');
+        if (deleteForm) {
+            deleteForm.remove();
+        }
+        const profileForm = newNode.querySelector('.events-roster-person-category-form');
+        if (profileForm) {
+            profileForm.remove();
+        }
+        updatePersonnelNodeDetailLines(newNode);
+        updatePersonnelNodeScheduledStatus(newNode, data.roster_count || 1);
+        let removeButton = newNode.querySelector('.events-roster-remove-person');
+        if (!removeButton) {
+            removeButton = document.createElement('button');
+            removeButton.type = 'button';
+            removeButton.className = 'events-roster-remove-person';
+            removeButton.setAttribute('aria-label', 'Return ' + (data.personnel_name || 'personnel') + ' to master roster');
+            removeButton.innerHTML = '<i class="fas fa-times"></i>';
+            newNode.appendChild(removeButton);
+        }
+        removeButton.addEventListener('click', function () {
+            movePersonnel(newNode, '');
+        });
+        bindRosterDrag(newNode);
+        const empty = targetList.querySelector('.events-roster-empty');
+        if (empty) {
+            empty.remove();
+        }
+        getRosterMemberCategoryList(targetList, newNode).appendChild(newNode);
+        updateRosterEmptyState(targetList);
+        refreshRosterNodeCount(data.target_event_id);
+    }
+
+    function openRosterConfirm(message, node, targetEventId) {
+        pendingRosterMove = {node: node, targetEventId: targetEventId};
+        if (confirmMessage) {
+            confirmMessage.textContent = message;
+        }
+        if (confirmModal) {
+            confirmModal.classList.remove('d-none');
+        } else if (window.confirm(message)) {
+            movePersonnel(node, targetEventId, true);
+        }
+    }
+
+    function closeRosterConfirm() {
+        pendingRosterMove = null;
+        if (confirmModal) {
+            confirmModal.classList.add('d-none');
+        }
+    }
+
+    function updatePersonnelRosterCount(personnelId, rosterCount) {
+        if (!personnelId) {
+            return;
+        }
+        const count = Number(rosterCount || 0);
+        document.querySelectorAll('.events-roster-person-node[data-personnel-id="' + personnelId + '"]').forEach(function (node) {
+            node.dataset.rosterCount = String(count);
+            updatePersonnelNodeScheduledStatus(node, count);
+        });
+    }
+
+    function getRosterMemberCategoryList(targetList, node) {
+        const isPilot = Boolean(node.dataset.pilotId);
+        const categoryId = node.dataset.categoryId || (isPilot ? 'pilots' : 'uncategorized');
+        const categoryName = isPilot ? 'Pilots' : (node.dataset.categoryName || 'Uncategorized');
+        const categoryColor = isPilot ? '#f0c04c' : (node.dataset.categoryColor || '#f0c04c');
+        let group = Array.from(targetList.querySelectorAll('.events-roster-member-category-group')).find(function (candidate) {
+            return (candidate.dataset.memberCategoryId || '') === categoryId;
+        });
+        if (!group) {
+            group = document.createElement('section');
+            group.className = 'events-roster-member-category-group';
+            group.dataset.memberCategoryId = categoryId;
+            group.dataset.memberCategoryName = categoryName;
+            group.dataset.memberCategoryColor = categoryColor;
+            group.style.borderLeftColor = categoryColor;
+            group.innerHTML = '<div class="events-roster-member-category-heading"><span></span><small>0</small></div><div class="events-roster-member-category-list"></div>';
+            group.querySelector('span').textContent = categoryName;
+            targetList.appendChild(group);
+        }
+        return group.querySelector('.events-roster-member-category-list') || group;
+    }
+
+    function updateRosterMemberCategoryCounts(list) {
+        list.querySelectorAll('.events-roster-member-category-group').forEach(function (group) {
+            const count = group.querySelectorAll('.events-roster-member-node').length;
+            const countLabel = group.querySelector('.events-roster-member-category-heading small');
+            if (countLabel) {
+                countLabel.textContent = String(count);
+            }
+            if (!count) {
+                group.remove();
+            }
+        });
+    }
+
+    function updateRosterEmptyState(list) {
+        if (!list) {
+            return;
+        }
+        updateRosterMemberCategoryCounts(list);
+        if (list.querySelector('.events-roster-member-node')) {
+            const empty = list.querySelector('.events-roster-empty');
+            if (empty) {
+                empty.remove();
+            }
+            return;
+        }
+        if (!list.querySelector('.events-roster-empty')) {
+            const empty = document.createElement('p');
+            empty.className = 'events-roster-empty';
+            empty.textContent = 'Drop personnel here.';
+            list.appendChild(empty);
+        }
+    }
+
+    function refreshRosterNodeCount(eventId) {
+        if (!eventId) {
+            return;
+        }
+        const targetList = document.querySelector('.events-roster-member-list[data-roster-event-id="' + eventId + '"]');
+        const count = targetList ? targetList.querySelectorAll('.events-roster-member-node').length : 0;
+        document.querySelectorAll('.events-roster-template-node[data-roster-event-id="' + eventId + '"] span').forEach(function (label) {
+            label.textContent = 'Total People: ' + count;
+        });
+        const selectedId = document.getElementById('eventsRosterEventId');
+        if (selectedId && String(selectedId.value || '') === String(eventId)) {
+            renderSelectedRosterStats(eventId);
+        }
+    }
+
+    function refreshSelectedRosterStats() {
+        const selectedId = document.getElementById('eventsRosterEventId');
+        renderSelectedRosterStats(selectedId ? selectedId.value : '');
+    }
+
+    function renderSelectedRosterStats(eventId) {
+        if (!selectedStats) {
+            return;
+        }
+        if (!eventId) {
+            selectedStats.hidden = true;
+            return;
+        }
+        const list = document.querySelector('.events-roster-member-list[data-roster-event-id="' + eventId + '"]');
+        const members = list ? Array.from(list.querySelectorAll('.events-roster-member-node')) : [];
+        const categories = new Map();
+        const qualifications = new Map();
+        let qualified = 0;
+
+        members.forEach(function (member) {
+            const category = getPersonnelNodeCategoryLabel(member) || 'Uncategorized';
+            const qualification = (member.dataset.qualificationName || '').trim();
+            categories.set(category, (categories.get(category) || 0) + 1);
+            if (qualification) {
+                qualified += 1;
+                qualifications.set(qualification, (qualifications.get(qualification) || 0) + 1);
+            }
+        });
+
+        statTotal.textContent = String(members.length);
+        statQualified.textContent = String(qualified);
+        statUnqualified.textContent = String(members.length - qualified);
+        renderRosterStatList(qualificationStats, qualifications, 'No qualifications assigned');
+        renderRosterStatList(categoryStats, categories, 'No personnel assigned');
+        selectedStats.hidden = false;
+    }
+
+    function renderRosterStatList(container, values, emptyLabel) {
+        if (!container) {
+            return;
+        }
+        container.replaceChildren();
+        const entries = Array.from(values.entries()).sort(function (left, right) {
+            return right[1] - left[1] || left[0].localeCompare(right[0]);
+        });
+        if (!entries.length) {
+            const empty = document.createElement('span');
+            empty.className = 'events-roster-stat-empty';
+            empty.textContent = emptyLabel;
+            container.appendChild(empty);
+            return;
+        }
+        entries.forEach(function (entry) {
+            const row = document.createElement('div');
+            const label = document.createElement('span');
+            const count = document.createElement('strong');
+            label.textContent = entry[0];
+            count.textContent = String(entry[1]);
+            row.append(label, count);
+            container.appendChild(row);
+        });
+    }
+
+    function showRosterMessage(message, isError) {
+        let alert = document.getElementById('eventsRosterLiveMessage');
+        if (!alert) {
+            alert = document.createElement('div');
+            alert.id = 'eventsRosterLiveMessage';
+            alert.className = 'events-roster-live-message';
+            dashboard.prepend(alert);
+        }
+        alert.textContent = message;
+        alert.classList.toggle('events-roster-live-message-error', Boolean(isError));
+    }
+});
+</script>
+{% endif %}
+{% include 'events/partials/node_template_recurrence.html' %}
+{% endblock %}

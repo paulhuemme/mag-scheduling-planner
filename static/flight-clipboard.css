@@ -1,0 +1,120 @@
+.flight-clipboard-tools {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.flight-clipboard-tools > .btn {
+    align-items: center;
+    display: inline-flex;
+    gap: 4px;
+    height: 28px;
+    justify-content: center;
+    padding: 4px 8px;
+    width: auto;
+}
+
+.flight-clipboard-tools > button[aria-pressed="true"] {
+    outline: 2px solid currentColor;
+    outline-offset: 1px;
+}
+
+html[data-unit] .events-page .flight-clipboard-tools > .flight-clipboard-button {
+    background: #f0c04c !important;
+    border-color: #d4a830 !important;
+    color: #000 !important;
+    opacity: 1;
+}
+
+html[data-unit] .events-page .flight-clipboard-tools > .flight-clipboard-button i {
+    color: #000 !important;
+}
+
+html[data-unit] .events-page .flight-clipboard-tools > .flight-clipboard-button:hover {
+    background: #f6d16f !important;
+    color: #000 !important;
+}
+
+.flight-clipboard-button[aria-pressed="true"] {
+    box-shadow: inset 0 0 0 2px #000;
+}
+
+html[data-unit] .events-page .flight-clipboard-button:disabled {
+    cursor: not-allowed;
+    border-style: dashed;
+}
+
+.pilot-lane-heading-with-actions {
+    display: block;
+    min-height: 40px;
+}
+
+.pilot-lane-heading-with-actions .pilot-lane-toggle-button {
+    min-height: 40px;
+    min-width: 0;
+    width: 100%;
+}
+
+.pilot-schedule-board .pilot-s3-dashboard-section {
+    min-width: var(--schedule-board-width);
+    width: var(--schedule-board-width);
+}
+
+.pilot-schedule-board .pilot-lane-title {
+    left: 0;
+    position: sticky;
+    width: var(--schedule-header-width, 100%);
+    z-index: 6;
+}
+
+.pilot-schedule-board .pilot-lane-toggle {
+    justify-content: center;
+    padding-left: 2rem;
+    padding-right: 2rem;
+    text-align: center;
+}
+
+.pilot-lane-heading-with-actions .flight-clipboard-tools {
+    flex-wrap: nowrap;
+    gap: 4px;
+    height: 36px;
+    justify-content: flex-start;
+    left: calc(50% + 2.75rem);
+    max-width: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    padding: 0 2px;
+    position: absolute;
+    right: 0.375rem;
+    scrollbar-color: var(--bat-theme-accent, #f0c04c) var(--bat-theme-panel, #242424);
+    scrollbar-width: thin;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.pilot-lane-heading-with-actions .flight-clipboard-tools > .btn {
+    flex: 0 0 auto;
+    gap: 3px;
+    padding: 4px;
+}
+
+.pilot-lane-heading-with-actions .pilot-lane-toggle-button > i {
+    left: calc(50% - 2.75rem);
+    right: auto;
+}
+
+#flightClipboardStatus {
+    align-items: center;
+    display: flex;
+    flex: 0 0 110px;
+    max-width: 100%;
+    min-height: 28px;
+    text-transform: none;
+    white-space: normal;
+}
+
+.pilot-node-detail-panel-bulk .pilot-node-detail-meta-row { display: none !important; }
+.pilot-node-detail-panel-bulk #pilotNodeDetailControls > label { color: #111 !important; }
+

@@ -1,0 +1,58 @@
+{% extends 'landing/base.html' %}
+{% load static %}
+
+{% block title %}MAG-12 Scheduling | Log In{% endblock title %}
+{% block extra_css %}
+<link href="{% static 'login.css' %}?v=3" rel="stylesheet">
+{% endblock extra_css %}
+{% block navbar %}{% endblock navbar %}
+
+{% block content %}
+<main class="planner-login-page">
+    <header class="planner-login-header">
+        <div class="planner-login-header-inner">
+            <h1>MAG-12 Scheduling</h1>
+            {% include 'landing/partials/time_hack_clock.html' %}
+        </div>
+    </header>
+    <section class="planner-login-content" aria-labelledby="plannerLoginTitle">
+        <div class="planner-login-card">
+            <h2 id="plannerLoginTitle">Log In</h2>
+            {% for message in messages %}<p class="planner-account-message" role="status">{{ message }}</p>{% endfor %}
+            <form method="post" action="{% url 'login' %}" id="plannerLoginForm">
+                {% csrf_token %}
+                {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+                {% if form.non_field_errors %}
+                <div class="planner-login-errors" role="alert">{{ form.non_field_errors }}</div>
+                {% endif %}
+                <div class="planner-login-field">
+                    <label for="{{ form.username.id_for_label }}">Username</label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="planner-login-errors" role="alert">{{ form.username.errors }}</div>{% endif %}
+                </div>
+                <div class="planner-login-field">
+                    <label for="{{ form.password.id_for_label }}">Password</label>
+                    {{ form.password }}
+                    {% if form.password.errors %}<div class="planner-login-errors" role="alert">{{ form.password.errors }}</div>{% endif %}
+                </div>
+                {% if form.site_password %}
+                <div class="planner-login-field">
+                    <label for="{{ form.site_password.id_for_label }}">Site Password</label>
+                    {{ form.site_password }}
+                    {% if form.site_password.errors %}<div class="planner-login-errors" role="alert">{{ form.site_password.errors }}</div>{% endif %}
+                </div>
+                {% endif %}
+                <label class="planner-login-remember" for="{{ form.remember.id_for_label }}">
+                    {{ form.remember }} <span>Remember me</span>
+                </label>
+                <button type="submit" class="btn planner-login-submit">Log In</button>
+            </form>
+            <div class="planner-login-links">
+                <a href="{% url 'register' %}" class="btn planner-account-link">Register</a>
+                <a href="{% url 'password_reset' %}" class="btn planner-account-link">Reset Password</a>
+                <a href="{% url 'username_reset' %}" class="btn planner-account-link">Reset Username</a>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock content %}

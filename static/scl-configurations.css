@@ -1,0 +1,24 @@
+.scl-page-actions { padding: 12px 0; }
+.scl-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+.scl-layout-editable { grid-template-columns: minmax(240px, 360px) minmax(0, 1fr); }
+.scl-editor h2 { font-size: 18px; }
+.scl-character-selects { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.scl-editor label { display: block; margin-bottom: 4px; }
+.scl-editor .btn-warning { color: #111 !important; }
+.scl-configuration-item {
+    align-items: flex-start;
+    background: #fff !important;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    color: #111 !important;
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    margin-bottom: 10px;
+    padding: 12px;
+}
+.scl-configuration-copy { min-width: 0; overflow-wrap: anywhere; }
+.scl-configuration-copy strong, .scl-configuration-copy p { color: #111 !important; white-space: pre-wrap; text-transform: none; letter-spacing: 0; }
+.scl-configuration-copy p { margin: 4px 0 0; }
+.scl-item-actions { display: flex; flex: 0 0 auto; gap: 6px; }
+@media (max-width: 700px) { .scl-layout { grid-template-columns: minmax(0, 1fr); } }

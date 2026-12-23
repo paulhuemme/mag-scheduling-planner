@@ -1,0 +1,17 @@
+{% extends 'landing/base.html' %}{% load static %}
+{% block extra_css %}<link rel="stylesheet" href="{% static 'currency-tools.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="container currency-tools">
+    {% include 'events/partials/currency_navigation.html' %}
+    <div class="currency-columns">
+        <form method="post" class="currency-panel">{% csrf_token %}<h2>Code Groups</h2>
+            {% include 'events/partials/currency_fields.html' with currency_form=group_form %}
+            <button type="submit" class="btn btn-dark">Save Group</button>
+        </form>
+        <section class="currency-panel"><div class="currency-table-scroll"><table class="currency-table"><thead><tr><th>Group</th><th>Codes</th><th></th></tr></thead><tbody>
+            {% for group in code_groups %}<tr><th>{{ group.get_key_display }}</th><td>{% for code in group.codes.all %}{{ code.code }}{% if not forloop.last %}, {% endif %}{% empty %}Not assigned{% endfor %}</td>
+                <td><a class="btn btn-sm btn-outline-dark" href="?group={{ group.key }}">Edit</a></td></tr>{% endfor %}
+        </tbody></table></div></section>
+    </div>
+</div>
+{% endblock %}

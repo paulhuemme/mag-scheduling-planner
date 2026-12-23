@@ -1,0 +1,164 @@
+{% extends 'landing/base.html' %}
+
+{% block content %}
+<div class="events-page events-node-editor-page">
+    <section class="events-hero events-form-hero">
+        <div class="container">
+            <div class="events-hero-inner">
+                <div>
+                    <h1 class="node-editor-title">Monthly {{ selected_node_label }}</h1>
+                </div>
+                <div class="events-hero-actions">
+                    <a href="{% url 'events:month' %}" class="btn btn-warning events-add-btn">
+                        <i class="fas fa-calendar-alt"></i> Back to Month
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="container events-content pb-5">
+        <section class="events-flow-editor-card">
+            <div class="events-flow-editor-heading">
+                <div>
+                    <h2>Add {{ selected_node_label_singular }} Node</h2>
+                </div>
+            </div>
+
+            <form method="post" class="events-flow-form events-month-preset-form">
+                {% csrf_token %}
+                <input type="hidden" name="return_type" value="{{ selected_node_type }}">
+                {% if selected_category %}
+                <input type="hidden" name="return_category" value="{{ selected_category.id }}">
+                {% endif %}
+                {% for field in form %}
+                {% if field.is_hidden %}
+                {{ field }}
+                {% else %}
+                <div>
+                    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                    {{ field }}
+                    {% for error in field.errors %}
+                    <div class="text-danger small">{{ error }}</div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endfor %}
+                <div class="events-flow-form-actions">
+                    <button type="submit" class="btn btn-dark">
+                        <i class="fas fa-save"></i> Save
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <section class="events-flow-list-card">
+            <div class="events-flow-list">
+                {% for row in preset_rows %}
+                {% with preset=row.preset edit_form=row.form %}
+                <article class="events-flow-row" style="border-left-color: {{ preset.color }};">
+                    <div class="events-flow-date" style="background: {{ preset.color }};">
+                        {% if selected_node_type == 'event' %}
+                        <i class="fas fa-dumbbell"></i>
+                        {% else %}
+                        <i class="fas fa-cube"></i>
+                        {% endif %}
+                    </div>
+                    <div class="events-flow-body">
+                        <h3>{{ preset.display_name }}</h3>
+                        <p>
+                            {% if preset.node_type == 'event' %}
+                            <strong>Exercise Node</strong>
+                            {% elif preset.node_type == 'custom' %}
+                            <strong>{{ preset.duration_label }}</strong>
+                            {% else %}
+                            <strong>{{ preset.start_time|time:"Hi" }}-{{ preset.end_time|time:"Hi" }}</strong>
+                            <span>{{ preset.duration_label }}</span>
+                            {% endif %}
+                        </p>
+                        {% if preset.node_type == 'flight_window' %}
+                        <div class="events-flow-wave">
+                            <i class="fas fa-fighter-jet"></i>
+                            <span>{{ preset.wave_plan|default:"No wave plan entered" }}</span>
+                        </div>
+                        {% endif %}
+                        {% if preset.notes %}
+                        <small>{{ preset.notes }}</small>
+                        {% endif %}
+                    </div>
+                    <div class="events-flow-actions">
+                        <button type="button" class="btn btn-sm btn-outline-dark events-flow-edit-toggle" data-edit-target="events-flow-edit-{{ preset.id }}">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <form method="post" action="{% url 'events:month-node-delete' preset.id %}">
+                            {% csrf_token %}
+                            <input type="hidden" name="return_type" value="{{ selected_node_type }}">
+                            {% if selected_category %}
+                            <input type="hidden" name="return_category" value="{{ selected_category.id }}">
+                            {% endif %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </form>
+                    </div>
+                    <div class="events-flow-inline-edit" id="events-flow-edit-{{ preset.id }}" {% if not row.is_open %}hidden{% endif %}>
+                        <div class="events-flow-inline-heading">
+                            <span>Edit Node</span>
+                            <strong>{{ preset.display_name }}</strong>
+                        </div>
+                        <form method="post" class="events-flow-form events-month-preset-form events-flow-inline-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="preset_id" value="{{ preset.id }}">
+                            <input type="hidden" name="return_type" value="{{ selected_node_type }}">
+                            {% if selected_category %}
+                            <input type="hidden" name="return_category" value="{{ selected_category.id }}">
+                            {% endif %}
+                            {% for field in edit_form %}
+                            {% if field.is_hidden %}
+                            {{ field }}
+                            {% else %}
+                            <div>
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% for error in field.errors %}
+                                <div class="text-danger small">{{ error }}</div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                            {% endfor %}
+                            <div class="events-flow-form-actions">
+                                <button type="submit" class="btn btn-dark">
+                                    <i class="fas fa-save"></i> Save
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </article>
+                {% endwith %}
+                {% empty %}
+                <div class="events-flow-empty">
+                    {% if selected_node_type == 'event' %}
+                    <i class="fas fa-dumbbell"></i>
+                    {% else %}
+                    <i class="fas fa-cubes"></i>
+                    {% endif %}
+                    <p>No {{ selected_node_label|lower }} have been added yet.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.events-flow-edit-toggle').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const target = document.getElementById(button.dataset.editTarget || '');
+            if (target) {
+                target.hidden = !target.hidden;
+            }
+        });
+    });
+});
+</script>
+{% endblock %}
